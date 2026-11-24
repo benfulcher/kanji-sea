@@ -1319,8 +1319,9 @@ function sydWeek(t){
   return Math.floor((Date.UTC(f.year,f.month-1,f.day,f.hour,f.minute)-12*36e5-Date.UTC(1970,0,3))/(7*864e5));
 }
 const WEEK0={i:3,t:Date.UTC(2026,9,24,1)};
-// Saturdays (Sydney date) with no test at school: the week doesn't move on at noon that day, so the set stays another week.
-const NO_TEST=['2026-11-07'];
+// Saturdays (Sydney date) when school didn't move on to the next set (no test, or no new kanji that week): the week
+// doesn't move on at noon that day, so the set stays another week. 2026-11-21: no new kanji, so 車人気 stays a second week.
+const NO_TEST=['2026-11-07','2026-11-21'];
 const NO_TEST_WEEKS=NO_TEST.map(d=>{const [y,m,dd]=d.split('-').map(Number); return (Date.UTC(y,m-1,dd)-Date.UTC(1970,0,3))/(7*864e5)});
 function weekIndex(){
   const a=P.wk||WEEK0, w0=sydWeek(a.t??a.mon), w=sydWeek(Date.now());
