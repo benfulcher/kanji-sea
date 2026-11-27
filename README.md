@@ -88,6 +88,9 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   Each lap a glowing starfish (ひかる ヒトデ) floats over one lane, just after one of the rows of bubbles; driving into it plays a magic power-up sound, fires her rockets for 4 seconds and makes her invincible (むてき！) for 6, so ink, wrong bubbles and the sand don't slow her or spin her.
   While she's invincible a rainbow glow surrounds her kart and the タカアシガニ's legs grow long and shine gold.
   The other racers get a catch-up boost: a racer in last place fires its rockets for a couple of seconds, at most once a lap each, and never within 8 seconds of another's.
+  She can bump the other karts (ゴツン！): driving into one knocks it sideways, wobbling and slower for a second, and costs her a little speed.
+  Rammed while she's boosting or invincible, a kart spins right round (ドカーン！) and she doesn't slow at all.
+  A kart that runs into her from behind just shoves her aside.
   There are eight words in a race, and her place at the finish depends mostly on how many she found.
   The words (and ぼうけん's sentences) come from the kanji she has practised, picked more often the lower their level and the newer they are: this week's set 3x, last week's 1.5x, so this week's kanji are about half of them.
   An original racing tune (synthesised, 150 bpm, pitched up so the iPad's speakers carry it) plays underneath from どん！ to the finish, and dips whenever a word is called.

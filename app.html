@@ -995,6 +995,9 @@ const SFX=(()=>{
     rocket:go(()=>{hiss({dur:1.6,f0:250,f1:900,q:.6,vol:.22});tone({type:'sawtooth',f0:70,f1:180,dur:.7,vol:.05});bubbles(5,.5,.09)}),
     swooshUp:go(()=>hiss({dur:.6,f0:700,f1:2800,q:1.5,vol:.12})),
     squirt:go(()=>{hiss({dur:.45,f0:2200,f1:500,q:1.2,vol:.16});tone({f0:240,f1:90,t:.35,dur:.25,vol:.14})}),
+    // Karts bumping: a thud and a springy boing (bigger when she knocks one flying).
+    bonk:go(big=>{tone({type:'triangle',f0:170,f1:60,dur:.2,vol:.3});hiss({dur:.14,f0:1800,f1:400,q:.8,vol:.18});
+      tone({type:'triangle',f0:big?260:330,f1:big?900:620,t:.05,dur:big?.45:.25,vol:.1,vib:big?14:20})}),
     splat:go(()=>{tone({f0:160,f1:55,dur:.35,vol:.22,vib:6});hiss({dur:.4,f0:900,f1:250,q:.7,vol:.16});bubbles(3,.2,.08)}),
     // Anglerfish: a low deep-sea hum, then a twinkle as the lure flares.
     glow:go(()=>{tone({f0:110,f1:150,dur:2.6,vol:.12,vib:3});[1319,1568,2093,2637,3136].forEach((f,j)=>tone({f0:f,t:1.85+j*.08,dur:.45,vol:.07}));hiss({t:1.85,dur:.9,f0:3000,f1:7000,q:2,vol:.05})}),
@@ -3127,6 +3130,11 @@ RV.pz=RV.camH*RV.depth; // how far ahead of the camera her kart is
 // The kanji are pressed into the sand in their lanes, starting `mark` segments before the bubbles and `markLen` long.
 // Octopus ink: squirted `see` segments ahead of her, `len` long, with `t` seconds of slow, slippery wheels if she hits it.
 // A rival's rocket boost lasts `rboost` seconds. The starfish: `inv` seconds invincible, `boost` seconds of rockets.
+// Bumping: karts touch when they are less than `w` apart across the road and `len` along it. A bump shoves them
+// apart sideways (`push`, dying away at `damp` per second); the one that was hit wobbles and slows (`slow` s at `v`).
+// A kart she rams while she's boosting or invincible spins right round (`spin` s) and is knocked further.
+// The same pair can't bump again for `cool` seconds.
+RV.bump={w:.2,len:230,push:1.3,damp:5,slow:1.1,v:.72,spin:1.1,cool:.6};
 Object.assign(RV,{rboost:2.5,hitode:{inv:6,boost:4,after:30},mark:56,markLen:36,ink:{see:66,len:12,t:2.2,w:.3}});
 // The track: [ease in, hold, ease out, curve, bubbles]. Each row of bubbles sits near the end of a long straight.
 const RTRACK=[[0,70,0,0],[20,40,20,2],[0,90,0,0,1],[25,50,25,-3],[0,90,0,0,1],[20,30,20,3],[20,30,20,-2],[0,90,0,0,1],
@@ -3175,8 +3183,8 @@ function startRace(){
   // there), in a random lane: it gives a long rocket boost and `inv` seconds of being invincible (ink, wrong bubbles
   // and the sand beside the road don't slow her or spin her).
   const hitodes=Array.from({length:RV.laps},(_,lap)=>({d:pick(gates.filter(g=>Math.floor(g.d/L)===lap)).d+RV.hitode.after*RV.seg,lane:Math.floor(Math.random()*3),got:false}));
-  RC={gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bgx:0,raf:0,last:0,done:false,
-    me:svgImg(takaSVG()),mePow:Object.assign(svgImg(takaSVG(true)),{pow:TAKA_POW}),tako:svgImg(art('octopus3')),mean:svgImg(meanOctoSVG()),rivals:RRIVALS.map(r=>({...r,d:r.d*RV.seg,img:svgImg(art(r.id)),fin:0,ph:Math.random()*6,boost:0,lap:-1}))};
+  RC={gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,bgx:0,raf:0,last:0,done:false,
+    me:svgImg(takaSVG()),mePow:Object.assign(svgImg(takaSVG(true)),{pow:TAKA_POW}),tako:svgImg(art('octopus3')),mean:svgImg(meanOctoSVG()),rivals:RRIVALS.map(r=>({...r,d:r.d*RV.seg,img:svgImg(art(r.id)),fin:0,ph:Math.random()*6,boost:0,lap:-1,bx:0,wob:0,slow:0,spin:0,bumpAt:-9}))};
   $('rResult').hidden=true; $('rPlay').hidden=false; $('rWord').textContent=''; rFlag(''); rMsg('');
   show('race'); rDots(); rLayout(); RC.raf=requestAnimationFrame(rFrame);
   // Speaking straight from the tap lets the words that come later be spoken too on an iPad.
@@ -3193,7 +3201,9 @@ function rLayout(){
   const box=$('rBox'), avail=innerHeight-box.getBoundingClientRect().top-16;
   let W=box.clientWidth, H=Math.min(avail,W*(matchMedia('(orientation:portrait)').matches?1.05:.75)); if(W>H*1.8)W=Math.floor(H*1.8);
   W=Math.floor(W); H=Math.floor(H); const st=$('rStage'), cv=$('rCanvas'), dpr=devicePixelRatio||1;
-  st.style.width=W+'px'; st.style.height=H+'px'; cv.width=W*dpr; cv.height=H*dpr; RC.W=W; RC.H=H; RC.dpr=dpr; rDraw();
+  st.style.width=W+'px'; st.style.height=H+'px'; cv.width=W*dpr; cv.height=H*dpr; RC.W=W; RC.H=H; RC.dpr=dpr;
+  // Her kart is drawn a little above the bottom edge, so it shows how far up the road from her: bumps are measured from there.
+  RC.kd=RV.pz/(1-2*(6+95*W/2/RV.camH)/H)-RV.pz; rDraw();
 }
 addEventListener('resize',rLayout);
 function rFrame(ts){
@@ -3217,11 +3227,11 @@ function rStep(dt){
   // With ink on her wheels the steering is slippery: it is slow to answer, and she slides about.
   const sv=dir*RV.steer*Math.max(.6,Math.min(1,pct));
   c.xv=c.ink>0?c.xv+(sv-c.xv)*Math.min(1,dt*1.6)+Math.sin(c.t*5.3)*dt*4:sv;
-  c.x+=c.xv*dt;
+  c.x+=(c.xv+c.bx)*dt; c.bx*=Math.exp(-dt*RV.bump.damp);
   // Curves pull her gently to the outside; the sand beside the road slows her down.
   c.x-=dt*RV.steer*pct*seg.curve*RV.cent; c.x=Math.max(-1.6,Math.min(1.6,c.x));
-  const want=c.done?RV.speed*.4:RV.speed*(c.boost>0?RV.boost:1)*(Math.abs(c.x)>1&&c.inv<=0?.6:1)*(c.spin>0?.55:1)*(c.ink>0?.65:1);
-  c.v+=(want-c.v)*Math.min(1,dt*(c.v<want?1.1:3)); c.boost-=dt; c.spin-=dt; c.ink-=dt; c.inv-=dt;
+  const want=c.done?RV.speed*.4:RV.speed*(c.boost>0?RV.boost:1)*(Math.abs(c.x)>1&&c.inv<=0?.6:1)*(c.spin>0?.55:1)*(c.ink>0?.65:1)*(c.slow>0?RV.bump.v:1);
+  c.v+=(want-c.v)*Math.min(1,dt*(c.v<want?1.1:3)); c.boost-=dt; c.spin-=dt; c.ink-=dt; c.inv-=dt; c.slow-=dt; c.wob-=dt;
   c.bgx+=seg.curve*pct*dt*.004;
   const d0=c.d; c.d+=c.v*dt;
   for(const h of c.hitodes)if(!h.got&&!c.done&&d0<h.d&&c.d>=h.d&&Math.abs(c.x-RV.lanes[h.lane])<.34){
@@ -3258,14 +3268,39 @@ function rStep(dt){
       r.boost=RV.rboost; r.lap=lap; c.rbAt=c.t;
       if(Math.abs(r.d-c.d)<60*RV.seg&&!c.done){SFX.rocket(); rMsg(`${CRE[r.id].n}が ブースト！`)}
     }
-    r.boost-=dt;
-    // They weave a little, and ease off when far ahead so the race stays close.
-    const lead=r.d-c.d; r.d+=r.v*(r.boost>0?1.7:lead>40*RV.seg?.93:1)*Math.min(1,c.t/2.5)*dt;
-    r.x=Math.max(-.8,Math.min(.8,r.x+Math.sin(c.t*.6+r.ph)*dt*.15));
+    r.boost-=dt; r.slow-=dt; r.spin-=dt; r.wob-=dt;
+    // They weave a little, and ease off when far ahead so the race stays close. A bumped one is slower for a moment.
+    const lead=r.d-c.d; r.d+=r.v*(r.boost>0?1.7:lead>40*RV.seg?.93:1)*(r.spin>0?.5:r.slow>0?RV.bump.v:1)*Math.min(1,c.t/2.5)*dt;
+    // Knocked wide, they steer back to their usual part of the road.
+    r.x+=(Math.sin(c.t*.6+r.ph)*.15+r.bx)*dt; r.bx*=Math.exp(-dt*RV.bump.damp);
+    if(Math.abs(r.x)>.8)r.x-=Math.sign(r.x)*(Math.abs(r.x)-.8)*Math.min(1,dt*1.5);
+    r.x=Math.max(-1.4,Math.min(1.4,r.x));
+    if(!r.fin&&!c.done)rBump(r);
     if(!r.fin&&r.d>=L*RV.laps)r.fin=c.t;
   }
   if(!c.done&&c.d>=L*RV.laps)rFinish();
   if(!c.done){$('rPlace').textContent=rPlace()+'い'; $('rLap').textContent=`${Math.min(RV.laps,Math.floor(c.d/L)+1)} / ${RV.laps} しゅう`}
+}
+// Her kart and a rival's touching: a bump. If she drove into it (from behind, or steering into its side) it wobbles
+// and slows, and she loses a little speed; boosting or invincible, she knocks it spinning and doesn't slow at all.
+// If it drove into her from behind she is shoved aside and wobbles (but doesn't slow), and it slows a little.
+function rBump(r){
+  const c=RC, B=RV.bump, rel=r.d-c.d-(c.kd||0), dx=r.x-c.x;
+  if(Math.abs(rel)>B.len||Math.abs(dx)>B.w||c.t-r.bumpAt<B.cool)return;
+  const side=Math.sign(dx)||(Math.random()<.5?-1:1), mine=rel>B.len*.3||(rel>-B.len*.3&&c.xv*side>.3);
+  const pow=c.inv>0||c.boost>0, n=CRE[r.id].n;
+  r.bumpAt=c.t; r.hitT=c.t; r.hitX=-side;
+  if(mine&&pow){
+    r.bx=side*B.push*1.8; r.spin=B.spin; r.slow=B.slow*1.5; r.boost=0; c.bx=-side*B.push*.25;
+    SFX.bonk(true); rMsg(`ドカーン！ ${n}を はじきとばした！`);
+  }else if(mine){
+    r.bx=side*B.push; r.wob=.6; r.slow=B.slow; c.bx=-side*B.push*.6; c.wob=.35; c.v*=.9;
+    SFX.bonk(); rMsg(`ゴツン！ ${n}に ぶつかった！`);
+  }else{
+    r.bx=side*B.push*.6; r.slow=B.slow*.6; c.wob=.6;
+    if(c.inv<=0){c.bx=-side*B.push; rMsg(`${n}に ぶつけられた！`)}
+    SFX.bonk();
+  }
 }
 const rPlace=()=>1+RC.rivals.filter(r=>r.fin?true:r.d>RC.d).length;
 // A snippet of the fish song (the background music ducks under it), or the fanfare when it can't play.
@@ -3361,11 +3396,12 @@ function rDraw(){
   for(const gt of c.gates){const rel=gt.d-cam; if(rel<SL||rel>(RV.draw-1)*SL)continue;
     const o=at(rel,0); if(o)items.push({n:o.n,q:.5,f:()=>rGateDraw(g,gt,o)})}
   for(const r of c.rivals){const rel=r.d-cam; if(rel<SL*1.5||rel>(RV.draw-1)*SL)continue;
-    const o=at(rel,r.x); if(o)items.push({n:o.n,q:.2,f:()=>rKart(g,o.X,o.Y,o.k,r.img,r.col,Math.sin(c.t*2+r.ph)*.04,0,r.boost>0?Math.min(1,r.boost*3):0,c.t)})}
+    const tilt=r.spin>0?(1-r.spin/RV.bump.spin)*Math.PI*2:Math.sin(c.t*2+r.ph)*.04+(r.wob>0?Math.sin(c.t*32)*.2*r.wob/.6:0);
+    const o=at(rel,r.x); if(o)items.push({n:o.n,q:.2,f:()=>{rKart(g,o.X,o.Y,o.k,r.img,r.col,tilt,0,r.boost>0?Math.min(1,r.boost*3):0,c.t); if(c.t-r.hitT<.4)rBonk(g,o,r.hitX,(c.t-r.hitT)/.4)}})}
   items.sort((a,b)=>b.n-a.n||a.q-b.q).forEach(it=>it.f());
   // Her kart, at the bottom of the screen.
   const k=W/2/RV.camH, bump=Math.abs(c.x)>1&&!c.done?Math.sin(c.t*40)*3:0;
-  const tilt=c.spin>0?(1-c.spin/.6)*Math.PI*2:((c.keys.has('R')?1:0)-(c.keys.has('L')?1:0))*.12+(c.ink>0?Math.sin(c.t*9)*.07:0);
+  const tilt=c.spin>0?(1-c.spin/.6)*Math.PI*2:((c.keys.has('R')?1:0)-(c.keys.has('L')?1:0))*.12+(c.ink>0?Math.sin(c.t*9)*.07:0)+(c.wob>0?Math.sin(c.t*32)*.2*Math.min(1,c.wob/.4):0);
   // A boost: speed lines streaming out from the horizon, and rocket thrusters on her kart.
   const fire=c.boost>0?Math.min(1,c.boost/.5):0;
   if(fire){
@@ -3385,6 +3421,14 @@ function rDraw(){
     g.fillStyle='#fff'; for(let i=0;i<6;i++){const a=c.t*3+i*1.05, rr=R*(.75+.2*Math.sin(c.t*7+i)); rStar(g,W/2+Math.cos(a)*rr*1.2,ky-70*k+Math.sin(a)*rr*.8,10*k*(1+.5*Math.sin(c.t*10+i)),4,.45)}
   }
   rKart(g,W/2,ky,k,pow?c.mePow:c.me,'#ffcf4d',tilt,1,fire,c.t,Math.max(0,Math.min(1,c.ink/.5)));
+}
+// A bump: a burst of yellow stars flying out from the side of a kart (side -1 left, 1 right), q from 0 to 1.
+function rBonk(g,o,side,q){
+  const w=380*o.k, x=o.X+side*w*.45, y=o.Y-w*.3;
+  g.globalAlpha=1-q; g.fillStyle='#fff3a0';
+  for(let i=0;i<6;i++){const a=i*1.05+.4, rr=w*(.1+q*.45); rStar(g,x+Math.cos(a)*rr,y+Math.sin(a)*rr*.7,w*.07*(1-q*.5),5,.45,q*3)}
+  g.fillStyle='#fff'; g.beginPath(); g.arc(x,y,w*.12*(1-q),0,7); g.fill();
+  g.globalAlpha=1;
 }
 // A star shape with n points, outer radius r and inner radius r*inner, at x,y (filled with the current fill).
 function rStar(g,x,y,r,n,inner,rot=0){
