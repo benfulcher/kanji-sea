@@ -44,7 +44,7 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   A perfect test sets off a chicken dance by a line of sea animals, to Kids Sing's "Chicken Dance" (tap to skip).
   The moves follow the song: one move per bar, two rounds of the four moves through the verse, then they swing round when the chorus comes in.
 - **Songs:** the big moments play 30-second Apple Music previews, streamed from Apple's servers (no key or account, and the music isn't stored in this repo).
-  Passing the week's test (ごうかく！) plays 里咲りさ's NIGI NIGI ONIGIRI, any other test with at most one wrong plays 土豆王國小樂隊's 孩子的天空 (少年版), and the chicken dance has its own song.
+  Passing the week's test (ごうかく！) plays 里咲りさ's NIGI NIGI ONIGIRI, any other test with at most one wrong plays Peter Combe's Mr Clicketty Cane (Wash Your Face In Orange Juice), and the chicken dance has its own song.
   They're in `SONGS` in `app.html`, each with its iTunes track id; if Apple moves a preview, the app looks up its new address by that id.
   The previews download after the first tap, and with no internet (or the sound off) the synthesised fanfare and polka play instead.
   Each one shows a small credit with a link to the song on Apple Music, as Apple asks.

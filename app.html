@@ -906,9 +906,9 @@ const SONGS={
     url:'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/22/2c/4a/222c4ab9-d7c6-0e03-1f1a-4aa992738026/mzaf_16013787186917521971.plus.aac.p.m4a',
     link:'https://music.apple.com/au/album/6769801365?i=6769801805'},
   // The card for any other good test (at most one wrong).
-  sky:{id:1749483437, name:'孩子的天空 (少年版)', by:'土豆王國小樂隊',
-    url:'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0a/ae/47/0aae475c-d2bc-5b5c-2946-d45efb1edeb1/mzaf_11745880920374830306.plus.aac.p.m4a',
-    link:'https://music.apple.com/au/album/1749483427?i=1749483437'},
+  clicketty:{id:1646900433, name:'Mr Clicketty Cane (Wash Your Face In Orange Juice)', by:'Peter Combe',
+    url:'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/21/80/b9/2180b99b-7a90-8688-e148-2860617a2110/mzaf_106701634114178540.plus.aac.p.m4a',
+    link:'https://music.apple.com/au/album/1646900426?i=1646900433'},
   // レース: the first two bars (126 bpm), at the start, each new lap and the finish; for each right bubble, the
   // 1.5 s straight after them (from the downbeat at 4.0 s).
   fish:{id:1640631791, name:'おさかなしりとりずかん', by:'さかなのおにいさん かわちゃん', snip:4, hit:[4.0,1.5],
@@ -1643,7 +1643,7 @@ function endTest(){
   const ups=R0.ups.length, perfect=T.score===T.n, unlocked=wasLocked&&!gamesLocked();
   GOOD.ups+=ups; GOOD.work++; if(perfect)GOOD.perfect++; if(unlocked)GOOD.unlock++;
   const card=()=>celebrate('kwhale',perfect?(unlocked?'ごうかく！':'ぜんぶ せいかい！'):'テスト おわり！',
-    `${T.done}もんの うち ${T.score}もん せいかい 🦷${ups?`。レベル アップ ${ups}こ`:''}${unlocked?'。ぼうけんと レースで あそべるよ！':''}`,unlocked?'onigiri':T.done===T.n&&T.score>=T.n-1?'sky':null);
+    `${T.done}もんの うち ${T.score}もん せいかい 🦷${ups?`。レベル アップ ${ups}こ`:''}${unlocked?'。ぼうけんと レースで あそべるよ！':''}`,unlocked?'onigiri':T.done===T.n&&T.score>=T.n-1?'clicketty':null);
   if(perfect)chickenDance().then(()=>digFossil(T.si)).then(card); else card();
 }
 // ---------- 100% on a test: then dig up a fossil ----------
