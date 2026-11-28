@@ -1306,6 +1306,9 @@ function migrateSplit5(P){
   P.split5=1; return P;
 }
 migrateSplit5(P);
+// 2026-11-29: 花 (ちんぼつせん) turned up in this week's れんしゅう, so this device thought it was a set ahead of school.
+// The schedule lives in WEEK0 and NO_TEST, so a ◀ ▶ setting saved before then is dropped, once.
+if(!P.wkReset){if(P.wk&&(P.wk.t??0)<Date.UTC(2026,10,29,13))delete P.wk; P.wkReset=1}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 // Ask the browser not to clear this storage when the device runs low on space.
 try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
