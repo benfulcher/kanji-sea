@@ -88,7 +88,7 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   Each lap a glowing starfish (ひかる ヒトデ) floats over one lane, just after one of the rows of bubbles; driving into it plays a magic power-up sound, fires her rockets for 4 seconds and makes her invincible (むてき！) for 6, so ink, wrong bubbles and the sand don't slow her or spin her.
   While she's invincible a rainbow glow surrounds her kart and the タカアシガニ's legs grow long and shine gold.
   The other racers get a catch-up boost: a racer in last place fires its rockets for a couple of seconds, at most once a lap each, and never within 8 seconds of another's.
-  She can bump the other karts (ゴツン！): driving into one knocks it sideways, wobbling and slower for a second, and costs her a little speed.
+  She can bump the other karts (ゴツン！, with a cartoon spring boing): driving into one knocks it sideways, wobbling and slower for a second, and costs her a little speed.
   Rammed while she's boosting or invincible, a kart spins right round (ドカーン！) and she doesn't slow at all.
   A kart that runs into her from behind just shoves her aside.
   A few times a race, a kart just ahead of her fires its bubble gun back at her (あわでっぽう！): a big bubble floats down the road towards her lane, and she can steer out of its way.

@@ -999,9 +999,23 @@ const SFX=(()=>{
     shoot:go(()=>{tone({type:'triangle',f0:900,f1:260,dur:.18,vol:.16});bubbles(4,.08,.05,.09)}),
     // Caught in a bubble: a soft wobbly boing, and it fizzes.
     trap:go(()=>{tone({f0:240,f1:520,dur:.5,vol:.2,vib:11});bubbles(6,.1,.05,.1)}),
-    // Karts bumping: a thud and a springy boing (bigger when she knocks one flying).
+    // A kart bumping into her: a thud and a little springy boing (bonk(true): a bigger one).
     bonk:go(big=>{tone({type:'triangle',f0:170,f1:60,dur:.2,vol:.3});hiss({dur:.14,f0:1800,f1:400,q:.8,vol:.18});
       tone({type:'triangle',f0:big?260:330,f1:big?900:620,t:.05,dur:big?.45:.25,vol:.1,vib:big?14:20})}),
+    // She shoves a kart away: a cartoon spring, BOYOYOYOING, its pitch jumping up and wobbling as it dies away, over a
+    // small thud. Knocking one flying (big) is a lower, longer spring, and a slide whistle as it spins off.
+    boing:go(big=>{
+      const now=ctx.currentTime+.01, len=big?.95:.7, o=ctx.createOscillator(), g=ctx.createGain(), l=ctx.createOscillator(), lg=ctx.createGain();
+      o.type='triangle'; o.frequency.setValueAtTime(big?110:150,now); o.frequency.exponentialRampToValueAtTime(big?330:420,now+.08);
+      o.frequency.exponentialRampToValueAtTime(big?250:330,now+len);
+      l.frequency.setValueAtTime(big?11:14,now); l.frequency.linearRampToValueAtTime(big?17:22,now+len);
+      lg.gain.setValueAtTime(big?140:110,now); lg.gain.exponentialRampToValueAtTime(3,now+len);
+      g.gain.setValueAtTime(.0001,now); g.gain.exponentialRampToValueAtTime(.32,now+.015); g.gain.setValueAtTime(.32,now+.1); g.gain.exponentialRampToValueAtTime(.0001,now+len);
+      l.connect(lg).connect(o.frequency); o.connect(g).connect(master);
+      for(const x of [o,l]){x.start(now); x.stop(now+len+.05)}
+      tone({type:'triangle',f0:160,f1:60,dur:.15,vol:.22}); hiss({dur:.1,f0:1500,f1:400,q:.8,vol:.12});
+      if(big)tone({f0:500,f1:1900,t:.25,dur:.6,vol:.09,vib:6});
+    }),
     splat:go(()=>{tone({f0:160,f1:55,dur:.35,vol:.22,vib:6});hiss({dur:.4,f0:900,f1:250,q:.7,vol:.16});bubbles(3,.2,.08)}),
     // Anglerfish: a low deep-sea hum, then a twinkle as the lure flares.
     glow:go(()=>{tone({f0:110,f1:150,dur:2.6,vol:.12,vib:3});[1319,1568,2093,2637,3136].forEach((f,j)=>tone({f0:f,t:1.85+j*.08,dur:.45,vol:.07}));hiss({t:1.85,dur:.9,f0:3000,f1:7000,q:2,vol:.05})}),
@@ -3334,10 +3348,10 @@ function rBump(r){
   r.bumpAt=c.t; r.hitT=c.t; r.hitX=-side;
   if(mine&&pow){
     r.bx=side*B.push*1.8; r.spin=B.spin; r.slow=B.slow*1.5; r.boost=0; c.bx=-side*B.push*.25;
-    SFX.bonk(true); rMsg(`ドカーン！ ${n}を はじきとばした！`);
+    SFX.boing(true); rMsg(`ドカーン！ ${n}を はじきとばした！`);
   }else if(mine){
     r.bx=side*B.push; r.wob=.6; r.slow=B.slow; c.bx=-side*B.push*.6; c.wob=.35; c.v*=.9;
-    SFX.bonk(); rMsg(`ゴツン！ ${n}に ぶつかった！`);
+    SFX.boing(); rMsg(`ゴツン！ ${n}に ぶつかった！`);
   }else{
     r.bx=side*B.push*.6; r.slow=B.slow*.6; c.wob=.6;
     if(c.inv<=0){c.bx=-side*B.push; rMsg(`${n}に ぶつけられた！`)}
