@@ -995,6 +995,10 @@ const SFX=(()=>{
     rocket:go(()=>{hiss({dur:1.6,f0:250,f1:900,q:.6,vol:.22});tone({type:'sawtooth',f0:70,f1:180,dur:.7,vol:.05});bubbles(5,.5,.09)}),
     swooshUp:go(()=>hiss({dur:.6,f0:700,f1:2800,q:1.5,vol:.12})),
     squirt:go(()=>{hiss({dur:.45,f0:2200,f1:500,q:1.2,vol:.16});tone({f0:240,f1:90,t:.35,dur:.25,vol:.14})}),
+    // A bubble gun: a hollow pop as the bubble leaves the barrel, then a trail of little bubbles.
+    shoot:go(()=>{tone({type:'triangle',f0:900,f1:260,dur:.18,vol:.16});bubbles(4,.08,.05,.09)}),
+    // Caught in a bubble: a soft wobbly boing, and it fizzes.
+    trap:go(()=>{tone({f0:240,f1:520,dur:.5,vol:.2,vib:11});bubbles(6,.1,.05,.1)}),
     // Karts bumping: a thud and a springy boing (bigger when she knocks one flying).
     bonk:go(big=>{tone({type:'triangle',f0:170,f1:60,dur:.2,vol:.3});hiss({dur:.14,f0:1800,f1:400,q:.8,vol:.18});
       tone({type:'triangle',f0:big?260:330,f1:big?900:620,t:.05,dur:big?.45:.25,vol:.1,vib:big?14:20})}),
@@ -3138,6 +3142,13 @@ RV.pz=RV.camH*RV.depth; // how far ahead of the camera her kart is
 // A kart she rams while she's boosting or invincible spins right round (`spin` s) and is knocked further.
 // The same pair can't bump again for `cool` seconds.
 RV.bump={w:.2,len:230,push:1.3,damp:5,slow:1.1,v:.72,spin:1.1,cool:.6};
+// Bubble guns: a rival between `near` and `far` segments ahead of her may fire a bubble back at her, aimed at where
+// she is. It drifts along the road slower than her, closing in at `close` per second however fast she's going, so she
+// sees it coming for one to two and a half seconds and can steer out of its way.
+// It hits her if it's within `w` across the road: she's caught in a bubble for `t` seconds at `slow` of her speed.
+// The first shot comes after `start` seconds, then at most one every `gap` seconds, and each rival waits `cool`.
+// None while a word is being called, so the bubbles never get in the way of finding the kanji.
+RV.shot={near:6,far:18,close:1400,w:.24,t:1.6,slow:.55,start:8,gap:7,cool:14,chance:.5};
 Object.assign(RV,{rboost:2.5,hitode:{inv:6,boost:4,after:30},mark:56,markLen:36,ink:{see:66,len:12,t:2.2,w:.3}});
 // The track: [ease in, hold, ease out, curve, bubbles]. Each row of bubbles sits near the end of a long straight.
 const RTRACK=[[0,70,0,0],[20,40,20,2],[0,90,0,0,1],[25,50,25,-3],[0,90,0,0,1],[20,30,20,3],[20,30,20,-2],[0,90,0,0,1],
@@ -3186,8 +3197,8 @@ function startRace(){
   // there), in a random lane: it gives a long rocket boost and `inv` seconds of being invincible (ink, wrong bubbles
   // and the sand beside the road don't slow her or spin her).
   const hitodes=Array.from({length:RV.laps},(_,lap)=>({d:pick(gates.filter(g=>Math.floor(g.d/L)===lap)).d+RV.hitode.after*RV.seg,lane:Math.floor(Math.random()*3),got:false}));
-  RC={gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,bgx:0,raf:0,last:0,done:false,
-    me:svgImg(takaSVG()),mePow:Object.assign(svgImg(takaSVG(true)),{pow:TAKA_POW}),tako:svgImg(art('octopus3')),mean:svgImg(meanOctoSVG()),rivals:RRIVALS.map(r=>({...r,d:r.d*RV.seg,img:svgImg(art(r.id)),fin:0,ph:Math.random()*6,boost:0,lap:-1,bx:0,wob:0,slow:0,spin:0,bumpAt:-9}))};
+  RC={gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,bub:0,shots:[],shotAt:0,bgx:0,raf:0,last:0,done:false,
+    me:svgImg(takaSVG()),mePow:Object.assign(svgImg(takaSVG(true)),{pow:TAKA_POW}),tako:svgImg(art('octopus3')),mean:svgImg(meanOctoSVG()),rivals:RRIVALS.map(r=>({...r,d:r.d*RV.seg,img:svgImg(art(r.id)),fin:0,ph:Math.random()*6,boost:0,lap:-1,bx:0,wob:0,slow:0,spin:0,bumpAt:-9,shotAt:-99}))};
   $('rResult').hidden=true; $('rPlay').hidden=false; $('rWord').textContent=''; rFlag(''); rMsg('');
   show('race'); rDots(); rLayout(); RC.raf=requestAnimationFrame(rFrame);
   // Speaking straight from the tap lets the words that come later be spoken too on an iPad.
@@ -3233,8 +3244,8 @@ function rStep(dt){
   c.x+=(c.xv+c.bx)*dt; c.bx*=Math.exp(-dt*RV.bump.damp);
   // Curves pull her gently to the outside; the sand beside the road slows her down.
   c.x-=dt*RV.steer*pct*seg.curve*RV.cent; c.x=Math.max(-1.6,Math.min(1.6,c.x));
-  const want=c.done?RV.speed*.4:RV.speed*(c.boost>0?RV.boost:1)*(Math.abs(c.x)>1&&c.inv<=0?.6:1)*(c.spin>0?.55:1)*(c.ink>0?.65:1)*(c.slow>0?RV.bump.v:1);
-  c.v+=(want-c.v)*Math.min(1,dt*(c.v<want?1.1:3)); c.boost-=dt; c.spin-=dt; c.ink-=dt; c.inv-=dt; c.slow-=dt; c.wob-=dt;
+  const want=c.done?RV.speed*.4:RV.speed*(c.boost>0?RV.boost:1)*(Math.abs(c.x)>1&&c.inv<=0?.6:1)*(c.spin>0?.55:1)*(c.ink>0?.65:1)*(c.slow>0?RV.bump.v:1)*(c.bub>0?RV.shot.slow:1);
+  c.v+=(want-c.v)*Math.min(1,dt*(c.v<want?1.1:3)); c.boost-=dt; c.spin-=dt; c.ink-=dt; c.inv-=dt; c.slow-=dt; c.wob-=dt; c.bub-=dt;
   c.bgx+=seg.curve*pct*dt*.004;
   const d0=c.d; c.d+=c.v*dt;
   for(const h of c.hitodes)if(!h.got&&!c.done&&d0<h.d&&c.d>=h.d&&Math.abs(c.x-RV.lanes[h.lane])<.34){
@@ -3281,8 +3292,36 @@ function rStep(dt){
     if(!r.fin&&!c.done)rBump(r);
     if(!r.fin&&r.d>=L*RV.laps)r.fin=c.t;
   }
+  rShots(dt);
   if(!c.done&&c.d>=L*RV.laps)rFinish();
   if(!c.done){$('rPlace').textContent=rPlace()+'い'; $('rLap').textContent=`${Math.min(RV.laps,Math.floor(c.d/L)+1)} / ${RV.laps} しゅう`}
+}
+// Bubble guns. Every so often a rival just ahead of her turns round and fires a bubble back at her lane; the bubble
+// floats slowly along the road towards her and drifts across to where she was. Steer out of the way and it floats past;
+// if it gets her she's caught inside it for a moment and goes slowly until it pops. Invincible, it just pops off her.
+function rShots(dt){
+  const c=RC, S=RV.shot, SL=RV.seg, me=c.d+(c.kd||0), g=c.gates[c.gi];
+  const quiet=c.done||c.t<S.start||c.t-c.shotAt<S.gap||(g&&g.called&&g.d>c.d)||c.ink>0||c.bub>0;
+  if(!quiet&&Math.random()<dt*S.chance){
+    const r=shuffle(c.rivals.filter(r=>!r.fin&&r.spin<=0&&c.t-r.shotAt>S.cool&&r.d-me>S.near*SL&&r.d-me<S.far*SL))[0];
+    if(r){
+      const T=(r.d-me)/S.close;
+      c.shots.push({d:r.d,x0:r.x,x1:c.x,x:r.x,t0:c.t,T,hit:0,ph:Math.random()*6});
+      r.shotAt=c.t; r.fireT=c.t; c.shotAt=c.t; SFX.shoot(); rMsg(`${CRE[r.id].n}の あわでっぽう！ よけて！`);
+    }
+  }
+  for(const b of c.shots){
+    b.d+=Math.max(0,c.v-S.close)*dt; b.x=b.x0+(b.x1-b.x0)*Math.min(1,(c.t-b.t0)/b.T);
+    if(b.hit||b.d>me)continue;
+    b.hit=1;
+    if(c.done||Math.abs(b.x-c.x)>=S.w){b.miss=1; continue}
+    b.pop=c.t;
+    if(c.inv>0){SFX.pop(); continue}
+    c.bub=S.t; c.bubAt=c.t; SFX.trap(); rMsg('あわに つかまった！');
+  }
+  if(c.bubAt&&c.bub<=0&&!c.bubPopped){c.bubPopped=1; SFX.pop()}
+  if(c.bub>0)c.bubPopped=0;
+  c.shots=c.shots.filter(b=>c.t-b.t0<6&&!(b.pop&&c.t-b.pop>.4));
 }
 // Her kart and a rival's touching: a bump. If she drove into it (from behind, or steering into its side) it wobbles
 // and slows, and she loses a little speed; boosting or invincible, she knocks it spinning and doesn't slow at all.
@@ -3398,9 +3437,11 @@ function rDraw(){
   for(const h of c.hitodes)if(!h.got){const rel=h.d-cam; if(rel>SL&&rel<(RV.draw-1)*SL){const o=at(rel,RV.lanes[h.lane]); if(o)items.push({n:o.n,q:.4,f:()=>rHitode(g,o,c.t)})}}
   for(const gt of c.gates){const rel=gt.d-cam; if(rel<SL||rel>(RV.draw-1)*SL)continue;
     const o=at(rel,0); if(o)items.push({n:o.n,q:.5,f:()=>rGateDraw(g,gt,o)})}
+  for(const b of c.shots){const rel=b.d-cam; if(b.pop||rel<SL*1.2||rel>(RV.draw-1)*SL)continue;
+    const o=at(rel,b.x); if(o)items.push({n:o.n,q:.35,f:()=>rBubble(g,o.X,o.Y-190*o.k,190*o.k,c.t+b.ph,1,1)})}
   for(const r of c.rivals){const rel=r.d-cam; if(rel<SL*1.5||rel>(RV.draw-1)*SL)continue;
     const tilt=r.spin>0?(1-r.spin/RV.bump.spin)*Math.PI*2:Math.sin(c.t*2+r.ph)*.04+(r.wob>0?Math.sin(c.t*32)*.2*r.wob/.6:0);
-    const o=at(rel,r.x); if(o)items.push({n:o.n,q:.2,f:()=>{rKart(g,o.X,o.Y,o.k,r.img,r.col,tilt,0,r.boost>0?Math.min(1,r.boost*3):0,c.t); if(c.t-r.hitT<.4)rBonk(g,o,r.hitX,(c.t-r.hitT)/.4)}})}
+    const o=at(rel,r.x); if(o)items.push({n:o.n,q:.2,f:()=>{rKart(g,o.X,o.Y,o.k,r.img,r.col,tilt,0,r.boost>0?Math.min(1,r.boost*3):0,c.t); if(c.t-r.hitT<.4)rBonk(g,o,r.hitX,(c.t-r.hitT)/.4); if(c.t-r.fireT<.5)rPuff(g,o,(c.t-r.fireT)/.5)}})}
   items.sort((a,b)=>b.n-a.n||a.q-b.q).forEach(it=>it.f());
   // Her kart, at the bottom of the screen.
   const k=W/2/RV.camH, bump=Math.abs(c.x)>1&&!c.done?Math.sin(c.t*40)*3:0;
@@ -3423,7 +3464,34 @@ function rDraw(){
     g.fillStyle=gl; g.beginPath(); g.ellipse(W/2,ky-70*k,R*1.25,R,0,0,7); g.fill();
     g.fillStyle='#fff'; for(let i=0;i<6;i++){const a=c.t*3+i*1.05, rr=R*(.75+.2*Math.sin(c.t*7+i)); rStar(g,W/2+Math.cos(a)*rr*1.2,ky-70*k+Math.sin(a)*rr*.8,10*k*(1+.5*Math.sin(c.t*10+i)),4,.45)}
   }
-  rKart(g,W/2,ky,k,pow?c.mePow:c.me,'#ffcf4d',tilt,1,fire,c.t,Math.max(0,Math.min(1,c.ink/.5)));
+  rKart(g,W/2,ky+(c.bub>0?-Math.abs(Math.sin(c.t*4))*12*k:0),k,pow?c.mePow:c.me,'#ffcf4d',tilt,1,fire,c.t,Math.max(0,Math.min(1,c.ink/.5)));
+  if(c.bub>0)rBubble(g,W/2,ky-110*k,260*k,c.t,Math.min(1,c.bub/.2,(RV.shot.t-c.bub)/.15+.3));
+  else if(c.bubAt&&c.t-c.bubAt<RV.shot.t+.35)rPopRing(g,W/2,ky-110*k,260*k,Math.min(1,(c.t-c.bubAt-RV.shot.t)/.35));
+  for(const b of c.shots)if(b.pop&&c.t-b.pop<.4)rPopRing(g,W/2,ky-110*k,200*k,(c.t-b.pop)/.4);
+}
+// A soap bubble of radius R at x,y: see-through with a rainbow sheen, a bright window and a wobble. a: opacity.
+// bold: a shot still flying, tinted more strongly so it stands out against the road.
+function rBubble(g,x,y,R,t,a,bold){
+  const sx=1+.05*Math.sin(t*5), sy=1-.05*Math.sin(t*5);
+  g.save(); g.globalAlpha=a; g.translate(x,y); g.scale(sx,sy);
+  const f=g.createRadialGradient(-R*.25,-R*.3,R*.1,0,0,R);
+  f.addColorStop(0,`rgba(255,255,255,${bold?.2:.08})`); f.addColorStop(.75,`rgba(170,235,255,${bold?.4:.18})`); f.addColorStop(.93,`hsla(${t*90%360},90%,80%,.55)`); f.addColorStop(1,'rgba(255,255,255,.85)');
+  g.fillStyle=f; g.beginPath(); g.arc(0,0,R,0,7); g.fill();
+  g.strokeStyle='rgba(255,255,255,.75)'; g.lineWidth=Math.max(1.5,R*(bold?.06:.03)); g.stroke();
+  g.fillStyle='rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(-R*.42,-R*.45,R*.18,R*.1,-.7,0,7); g.fill();
+  g.beginPath(); g.arc(-R*.18,-R*.62,R*.05,0,7); g.fill();
+  g.restore();
+}
+// A bubble popping: a ring of droplets flying out, q from 0 to 1.
+function rPopRing(g,x,y,R,q){
+  g.save(); g.globalAlpha=1-q; g.fillStyle='#fff';
+  for(let i=0;i<12;i++){const a=i*Math.PI/6, rr=R*(.8+q*.6); g.beginPath(); g.arc(x+Math.cos(a)*rr,y+Math.sin(a)*rr*.85,R*.05*(1-q*.6),0,7); g.fill()}
+  g.restore();
+}
+// A rival firing its bubble gun backwards: a puff of little bubbles from the back of its kart, q from 0 to 1.
+function rPuff(g,o,q){
+  const w=380*o.k;
+  for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.5, rr=w*(.15+q*.5); rBubble(g,o.X+Math.cos(a)*rr*.8,o.Y-w*.25+Math.sin(a)*rr*.3+q*w*.25,w*(.06+.03*(i%2)),q*6+i,1-q)}
 }
 // A bump: a burst of yellow stars flying out from the side of a kart (side -1 left, 1 right), q from 0 to 1.
 function rBonk(g,o,side,q){

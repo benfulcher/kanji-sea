@@ -91,6 +91,9 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   She can bump the other karts (ゴツン！): driving into one knocks it sideways, wobbling and slower for a second, and costs her a little speed.
   Rammed while she's boosting or invincible, a kart spins right round (ドカーン！) and she doesn't slow at all.
   A kart that runs into her from behind just shoves her aside.
+  A few times a race, a kart just ahead of her fires its bubble gun back at her (あわでっぽう！): a big bubble floats down the road towards her lane, and she can steer out of its way.
+  If it gets her, she's caught inside it for a second and a half and goes slowly until it pops; invincible, it just pops off her.
+  The karts never fire while a word is being called, so the bubbles don't get in the way of finding the kanji.
   There are eight words in a race, and her place at the finish depends mostly on how many she found.
   The words (and ぼうけん's sentences) come from the kanji she has practised, picked more often the lower their level and the newer they are: this week's set 3x, last week's 1.5x, so this week's kanji are about half of them.
   An original racing tune (synthesised, 150 bpm, pitched up so the iPad's speakers carry it) plays underneath from どん！ to the finish, and dips whenever a word is called.
