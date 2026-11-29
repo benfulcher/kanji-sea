@@ -91,8 +91,8 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   She can bump the other karts (ゴツン！, with a cartoon spring boing): driving into one knocks it sideways, wobbling and slower for a second, and costs her a little speed.
   Rammed while she's boosting or invincible, a kart spins right round (ドカーン！) and she doesn't slow at all.
   A kart that runs into her from behind just shoves her aside.
-  A kart close to her (just behind, or a little ahead) sprays a stream of little bubbles at her kart for as long as it stays close (あわシャワー！), slowing her by 10%.
-  Sprays stack: two karts spraying her at once is 20%, three is 30%.
+  A kart close to her (just behind, or a little ahead) sprays a stream of little bubbles at her kart for as long as it stays close (あわシャワー！), slowing her by 8%.
+  Sprays stack: two karts spraying her at once is 16%, three is 24%.
   A kart spinning round after she rams it can't spray, and while she's invincible the bubbles don't slow her.
   There are eight words in a race, and her place at the finish depends mostly on how many she found.
   The words (and ぼうけん's sentences) come from the kanji she has practised, picked more often the lower their level and the newer they are: this week's set 3x, last week's 1.5x, so this week's kanji are about half of them.
