@@ -1346,7 +1346,12 @@ const WEEK0={i:3,t:Date.UTC(2026,9,24,1)};
 // doesn't move on at noon that day, so the set stays another week. 2026-11-21: no new kanji, so 車人気 stays a second week.
 const NO_TEST=['2026-11-07','2026-11-21'];
 const NO_TEST_WEEKS=NO_TEST.map(d=>{const [y,m,dd]=d.split('-').map(Number); return (Date.UTC(y,m-1,dd)-Date.UTC(1970,0,3))/(7*864e5)});
+// School on break: from HOLD.from the week stops moving on by itself and set HOLD.i stays (2026-12-19: no new kanji,
+// break until further notice, so ちんぼつせん stays). ◀ ▶ still work, and their setting stays put too.
+// Set HOLD to null when school starts new kanji again (and re-anchor WEEK0 or use ◀ ▶ from there).
+const HOLD={from:Date.UTC(2026,11,19,1),i:7};
 function weekIndex(){
+  if(HOLD)return P.wk&&(P.wk.t??0)>=HOLD.from?P.wk.i:HOLD.i;
   const a=P.wk||WEEK0, w0=sydWeek(a.t??a.mon), w=sydWeek(Date.now());
   const held=NO_TEST_WEEKS.filter(x=>x>w0&&x<=w).length;
   return Math.max(0,Math.min(SECTIONS.length-1,a.i+w-w0-held));
