@@ -3258,6 +3258,8 @@ RV.spray={back:4,ahead:10,rate:28,T:.7,slow:.08,start:7};
 // Christmas: a reindeer (トナカイ) once a race, `after` segments past a row of bubbles; driving into it she rides it,
 // invincible, for `inv` seconds, with `boost` seconds of extra speed.
 RV.eel={per:3,pop:7,w:.3,stun:1.3,v:.3}; RV.deer={after:30,inv:7,boost:4};
+// むてき (the starfish or the reindeer) also speeds her up, a little less than a right bubble's boost: `mboost` x.
+RV.mboost=1.35;
 Object.assign(RV,{rboost:2.5,hitode:{inv:6,boost:4,after:30},mark:56,markLen:36,ink:{see:66,len:12,t:2.2,w:.3}});
 // The track: [ease in, hold, ease out, curve, bubbles]. Each row of bubbles sits near the end of a long straight.
 const RTRACK=[[0,70,0,0],[20,40,20,2],[0,90,0,0,1],[25,50,25,-3],[0,90,0,0,1],[20,30,20,3],[20,30,20,-2],[0,90,0,0,1],
@@ -3333,7 +3335,7 @@ function startRace(){
     busy.push([at,at]); eels.push({d:at,lane:Math.floor(Math.random()*3),up:0,hit:false,down:0,ph:Math.random()*6});
   }
   eels.sort((a,b)=>a.d-b.d);
-  RC={xmas:isX,eels,deers,deer:0,stun:0,eelImg:svgImg(art('eel')),deerImg:svgImg(DEER_SVG),gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,spray:[],sprayN:0,sprayMsg:-9,sprayFizz:0,bgx:0,raf:0,last:0,done:false,
+  RC={xmas:isX,eels,deers,deer:0,stun:0,mboost:0,eelImg:svgImg(art('eel')),deerImg:svgImg(DEER_SVG),gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,spray:[],sprayN:0,sprayMsg:-9,sprayFizz:0,bgx:0,raf:0,last:0,done:false,
     me:svgImg(takaSVG()),mePow:Object.assign(svgImg(takaSVG(true)),{pow:TAKA_POW}),tako:svgImg(art('octopus3')),mean:svgImg(meanOctoSVG()),rivals:RRIVALS.map(r=>({...r,d:r.d*RV.seg,img:svgImg(art(r.id)),fin:0,ph:Math.random()*6,boost:0,lap:-1,bx:0,wob:0,slow:0,spin:0,bumpAt:-9,sprayAcc:0}))};
   $('rResult').hidden=true; $('rPlay').hidden=false; $('rWord').textContent=''; rFlag(''); rMsg('');
   show('race'); rDots(); rLayout(); RC.raf=requestAnimationFrame(rFrame);
@@ -3380,12 +3382,12 @@ function rStep(dt){
   c.x+=(c.xv+c.bx)*dt; c.bx*=Math.exp(-dt*RV.bump.damp);
   // Curves pull her gently to the outside; the sand beside the road slows her down.
   c.x-=dt*RV.steer*pct*seg.curve*RV.cent; c.x=Math.max(-1.6,Math.min(1.6,c.x));
-  const want=c.done?RV.speed*.4:RV.speed*(c.boost>0?RV.boost:1)*(Math.abs(c.x)>1&&c.inv<=0?.6:1)*(c.spin>0?.55:1)*(c.ink>0?.65:1)*(c.slow>0?RV.bump.v:1)*(c.inv>0?1:Math.max(.5,1-RV.spray.slow*c.sprayN))*(c.stun>0?RV.eel.v:1);
-  c.v+=(want-c.v)*Math.min(1,dt*(c.v<want?1.1:3)); c.boost-=dt; c.spin-=dt; c.ink-=dt; c.inv-=dt; c.slow-=dt; c.wob-=dt; c.stun-=dt; c.deer-=dt;
+  const want=c.done?RV.speed*.4:RV.speed*(c.boost>0?RV.boost:c.mboost>0?RV.mboost:1)*(Math.abs(c.x)>1&&c.inv<=0?.6:1)*(c.spin>0?.55:1)*(c.ink>0?.65:1)*(c.slow>0?RV.bump.v:1)*(c.inv>0?1:Math.max(.5,1-RV.spray.slow*c.sprayN))*(c.stun>0?RV.eel.v:1);
+  c.v+=(want-c.v)*Math.min(1,dt*(c.v<want?1.1:3)); c.boost-=dt; c.spin-=dt; c.ink-=dt; c.inv-=dt; c.slow-=dt; c.wob-=dt; c.stun-=dt; c.deer-=dt; c.mboost-=dt;
   c.bgx+=seg.curve*pct*dt*.004;
   const d0=c.d; c.d+=c.v*dt;
   for(const h of c.hitodes)if(!h.got&&!c.done&&d0<h.d&&c.d>=h.d&&Math.abs(c.x-RV.lanes[h.lane])<.34){
-    h.got=true; c.inv=RV.hitode.inv; c.boost=Math.max(c.boost,RV.hitode.boost); c.ink=0; c.spin=0;
+    h.got=true; c.inv=RV.hitode.inv; c.mboost=Math.max(c.mboost,RV.hitode.boost); c.ink=0; c.spin=0;
     SFX.power(); SFX.rocket(); c.music?.duck(1.2); rBig('むてき！',false,1400); rMsg('ひかる ヒトデ！ むてきだ！');
   }
   rEels(d0); rDeers(d0);
@@ -3449,7 +3451,7 @@ function rEels(d0){
 function rDeers(d0){
   const c=RC, me=c.d+(c.kd||0), me0=d0+(c.kd||0);
   for(const h of c.deers)if(!h.got&&!c.done&&me0<h.d&&me>=h.d&&Math.abs(c.x-RV.lanes[h.lane])<.34){
-    h.got=true; c.deer=c.inv=RV.deer.inv; c.boost=Math.max(c.boost,RV.deer.boost); c.ink=0; c.spin=0; c.stun=0;
+    h.got=true; c.deer=c.inv=RV.deer.inv; c.mboost=Math.max(c.mboost,RV.deer.boost); c.ink=0; c.spin=0; c.stun=0;
     SFX.power(); SFX.jingle(); c.music?.duck(3.4); rBig('むてき！',false,1400); rMsg('トナカイに のった！ むてきだ！');
   }
 }
@@ -3596,7 +3598,7 @@ function rDraw(){
   const k=W/2/RV.camH, bump=Math.abs(c.x)>1&&!c.done?Math.sin(c.t*40)*3:0;
   const tilt=c.spin>0?(1-c.spin/.6)*Math.PI*2:((c.keys.has('R')?1:0)-(c.keys.has('L')?1:0))*.12+(c.ink>0?Math.sin(c.t*9)*.07:0)+(c.wob>0?Math.sin(c.t*32)*.2*Math.min(1,c.wob/.4):0);
   // A boost: speed lines streaming out from the horizon, and rocket thrusters on her kart.
-  const fire=c.boost>0?Math.min(1,c.boost/.5):0;
+  const fire=Math.max(0,Math.min(1,Math.max(c.boost,c.mboost)/.5));
   if(fire){
     g.strokeStyle=`rgba(255,255,255,${.6*fire})`; g.lineCap='round';
     for(let i=0;i<30;i++){
@@ -3638,12 +3640,12 @@ function rDraw(){
 // lives and pick another lane. Once she's close it pops up (the top of its picture rising out of the hole), and if
 // she knocked it while invincible it ducks back down.
 function rEel(g,o,e,t){
-  const R=260*o.k, fade=Math.exp(-Math.pow(o.n/RV.draw,2)*3);
+  const R=170*o.k, fade=Math.exp(-Math.pow(o.n/RV.draw,2)*3);
   g.save(); g.globalAlpha=fade;
-  g.fillStyle='#f6e7bd'; g.beginPath(); g.ellipse(o.X,o.Y,R*1.35,R*.42,0,0,7); g.fill();
-  g.fillStyle='#4a3a22'; g.beginPath(); g.ellipse(o.X,o.Y,R,R*.3,0,0,7); g.fill();
-  g.fillStyle='rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(o.X,o.Y-R*.05,R*.7,R*.17,0,0,7); g.fill();
-  for(let i=0;i<3;i++){const q=(t*.8+i/3+e.ph)%1; rMini(g,o.X+Math.sin(i*2+t*2)*R*.3,o.Y-q*R*1.6,Math.max(1.5,R*.09*(1-q*.4)),(1-q)*.8)}
+  g.fillStyle='rgba(255,246,215,.45)'; g.beginPath(); g.ellipse(o.X,o.Y,R*1.3,R*.4,0,0,7); g.fill();
+  g.fillStyle='rgba(120,92,52,.55)'; g.beginPath(); g.ellipse(o.X,o.Y,R,R*.3,0,0,7); g.fill();
+  g.fillStyle='rgba(60,40,20,.25)'; g.beginPath(); g.ellipse(o.X,o.Y-R*.04,R*.65,R*.16,0,0,7); g.fill();
+  for(let i=0;i<2;i++){const q=(t*.6+i/2+e.ph)%1; rMini(g,o.X+Math.sin(i*2+t*2)*R*.25,o.Y-q*R*1.3,Math.max(1,R*.07*(1-q*.4)),(1-q)*.45)}
   const img=RC.eelImg, up=e.down?Math.max(0,1-(t-e.down)/.25):e.up?Math.min(1,(t-e.up)/.22):0;
   if(up>0&&img.complete&&img.naturalWidth){
     const Hh=820*o.k*up, Ww=820*o.k, sway=Math.sin(t*4+e.ph)*.06;
