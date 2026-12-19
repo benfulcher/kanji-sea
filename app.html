@@ -1031,6 +1031,11 @@ const SFX=(()=>{
     jingle:go(()=>{const q=.19, E=659, G=784, C=523, D=587;
       let t=0; for(const [f,b] of [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4]]){tone({type:'triangle',f0:f,t,dur:Math.max(.18,b*q*.95),vol:.15}); tone({f0:f*2,t,dur:.12,vol:.04}); t+=b*q}
       for(let i=0;i<16;i++)hiss({t:i*q,dur:.09,f0:6500,f1:9500,q:4,vol:.06})}),
+    // A チンアナゴ popping up out of its hole: a quick rising blip and a couple of bubbles.
+    pyoko:go(()=>{tone({f0:320,f1:980,dur:.12,vol:.16}); bubbles(2,.08,.05,.08)}),
+    // Stunned: a bonk, then little birds tweeting round her head.
+    stun:go(()=>{tone({type:'triangle',f0:200,f1:70,dur:.22,vol:.3}); hiss({dur:.12,f0:1600,f1:500,q:.8,vol:.15});
+      for(let i=0;i<5;i++){tone({f0:2300,f1:2900,t:.25+i*.17,dur:.06,vol:.06}); tone({f0:2600,f1:3200,t:.32+i*.17,dur:.05,vol:.05})}}),
     // A kart bumping into her: a thud and a little springy boing (bonk(true): a bigger one).
     bonk:go(big=>{tone({type:'triangle',f0:170,f1:60,dur:.2,vol:.3});hiss({dur:.14,f0:1800,f1:400,q:.8,vol:.18});
       tone({type:'triangle',f0:big?260:330,f1:big?900:620,t:.05,dur:big?.45:.25,vol:.1,vib:big?14:20})}),
@@ -3247,6 +3252,12 @@ RV.bump={w:.2,len:230,push:1.3,damp:5,slow:1.1,v:.72,spin:1.1,cool:.6};
 // and they stack: two at once is 16%, three 24%. It starts `start` seconds into the race; a kart spinning round
 // from a bump can't spray, and while she's invincible the bubbles don't slow her.
 RV.spray={back:4,ahead:10,rate:28,T:.7,slow:.08,start:7};
+// チンアナゴ, once a lap: a small hole in the sand of one lane shows where it lives. When she is `pop` segments away it
+// pops up; if she drives into it (within `w` of its lane) she is stunned for `stun` seconds at `v` of her speed and
+// can't steer. Invincible, she just knocks it back down its hole.
+// Christmas: a reindeer (トナカイ) once a race, `after` segments past a row of bubbles; driving into it she rides it,
+// invincible, for `inv` seconds, with `boost` seconds of extra speed.
+RV.eel={pop:7,w:.3,stun:1.3,v:.3}; RV.deer={after:30,inv:7,boost:4};
 Object.assign(RV,{rboost:2.5,hitode:{inv:6,boost:4,after:30},mark:56,markLen:36,ink:{see:66,len:12,t:2.2,w:.3}});
 // The track: [ease in, hold, ease out, curve, bubbles]. Each row of bubbles sits near the end of a long straight.
 const RTRACK=[[0,70,0,0],[20,40,20,2],[0,90,0,0,1],[25,50,25,-3],[0,90,0,0,1],[20,30,20,3],[20,30,20,-2],[0,90,0,0,1],
@@ -3263,6 +3274,17 @@ function rBuild(){
   for(const sg of segs)if(sg.i>6&&rnd()<.3)sg.deco.push({x:(rnd()<.5?-1:1)*(1.35+rnd()*1.6),t:['kelp','kelp','coral','coral2','rock','anemone'][Math.floor(rnd()*6)],h:.7+rnd()*.6,ph:rnd()*6});
   RSEGS=segs; RGATES=gates;
 }
+// The Christmas reindeer (トナカイ), facing her on the road: antlers, a kawaii face, a red collar with a gold bell.
+const DEER_SVG=`<svg viewBox="0 0 100 110" aria-hidden="true"><g stroke="#b07a45" stroke-width="4.5" fill="none" stroke-linecap="round">`+
+  `<path d="M40 30Q31 18 24 6M32 21L20 19M27 13L33 5"/><path d="M60 30Q69 18 76 6M68 21L80 19M73 13L67 5"/></g>`+
+  `<g fill="#9a6235"><ellipse cx="29" cy="37" rx="9" ry="4.5" transform="rotate(-25 29 37)"/><ellipse cx="71" cy="37" rx="9" ry="4.5" transform="rotate(25 71 37)"/></g>`+
+  `<g fill="#9a6235"><rect x="36" y="90" width="7" height="16" rx="3"/><rect x="57" y="90" width="7" height="16" rx="3"/></g><g fill="#3a2418"><rect x="35.5" y="102" width="8" height="5" rx="2"/><rect x="56.5" y="102" width="8" height="5" rx="2"/></g>`+
+  `<ellipse cx="50" cy="80" rx="22" ry="17" fill="#9a6235"/><ellipse cx="50" cy="84" rx="13" ry="10" fill="#d9a877"/>`+
+  `<circle cx="50" cy="44" r="18" fill="#9a6235"/><ellipse cx="50" cy="53" rx="11" ry="8" fill="#d9a877"/><ellipse cx="50" cy="48" rx="4.6" ry="3.3" fill="#3a2418"/>`+
+  `<circle cx="43" cy="40" r="3.2" fill="#22122f"/><circle cx="57" cy="40" r="3.2" fill="#22122f"/><circle cx="42" cy="38.8" r="1.3" fill="#fff"/><circle cx="56" cy="38.8" r="1.3" fill="#fff"/>`+
+  `<ellipse cx="36" cy="48" rx="3.2" ry="2" fill="#ff6f9a" opacity=".55"/><ellipse cx="64" cy="48" rx="3.2" ry="2" fill="#ff6f9a" opacity=".55"/>`+
+  `<path d="M46.5 55q1.75 2 3.5 0q1.75 2 3.5 0" stroke="#22122f" stroke-width="1.4" fill="none" stroke-linecap="round"/>`+
+  `<rect x="34" y="60" width="32" height="6" rx="3" fill="#e23b45"/><circle cx="50" cy="69" r="5" fill="#ffd36e" stroke="#e0a520" stroke-width="1.2"/><path d="M47 70.5h6" stroke="#8a6a1a" stroke-width="1.2"/></svg>`;
 // Creature art as images to draw on the canvas.
 const svgImg=t=>{const [,,w,h]=t.match(/viewBox="([^"]+)"/)[1].split(/[\s,]+/), i=new Image();
   i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t.replace('<svg',`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`)); return i};
@@ -3295,7 +3317,21 @@ function startRace(){
   // there), in a random lane: it gives a long rocket boost and `inv` seconds of being invincible (ink, wrong bubbles
   // and the sand beside the road don't slow her or spin her).
   const hitodes=Array.from({length:RV.laps},(_,lap)=>({d:pick(gates.filter(g=>Math.floor(g.d/L)===lap)).d+RV.hitode.after*RV.seg,lane:Math.floor(Math.random()*3),got:false}));
-  RC={xmas:xmas(),gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,spray:[],sprayN:0,sprayMsg:-9,sprayFizz:0,bgx:0,raf:0,last:0,done:false,
+  // A チンアナゴ once a lap, in one of that lap's long gaps between rows of bubbles that has no ink, and at least
+  // 30 segments from any ink, starfish or reindeer (so nothing piles up at once). Never while a word is being called.
+  const isX=xmas(), SL=RV.seg;
+  const deers=isX?[{d:pick(gates.filter(g=>!hitodes.some(h=>h.d===g.d+RV.hitode.after*SL))).d+RV.deer.after*SL,lane:Math.floor(Math.random()*3),got:false}]:[];
+  const busy=[...inks.map(e=>[e.d-RV.ink.see*SL,e.d1]),...hitodes.map(h=>[h.d,h.d]),...deers.map(h=>[h.d,h.d])];
+  // If a lap is crowded, it settles for a smaller margin, and failing that sits 14 segments past one of the lap's rows.
+  const eels=[];
+  for(let lap=0;lap<RV.laps;lap++){
+    const mine=gaps.filter(([lo,hi])=>Math.floor(lo*SL/L)<=lap&&Math.floor(hi*SL/L)>=lap), free=(d,m)=>Math.floor(d/L)===lap&&busy.every(([a,b])=>d<a-m*SL||d>b+m*SL);
+    let at=0;
+    for(const m of [30,15,6])for(let n=0;n<40&&mine.length&&!at;n++){const [lo,hi]=pick(mine), d=Math.round(lo+Math.random()*(hi-lo))*SL; if(free(d,m))at=d}
+    if(!at)at=(gates.filter(g=>Math.floor(g.d/L)===lap).map(g=>g.d+14*SL).find(d=>free(d,6))||gates.find(g=>Math.floor(g.d/L)===lap).d+14*SL);
+    eels.push({d:at,lane:Math.floor(Math.random()*3),up:0,hit:false,down:0,ph:Math.random()*6});
+  }
+  RC={xmas:isX,eels,deers,deer:0,stun:0,eelImg:svgImg(art('eel')),deerImg:svgImg(DEER_SVG),gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,spray:[],sprayN:0,sprayMsg:-9,sprayFizz:0,bgx:0,raf:0,last:0,done:false,
     me:svgImg(takaSVG()),mePow:Object.assign(svgImg(takaSVG(true)),{pow:TAKA_POW}),tako:svgImg(art('octopus3')),mean:svgImg(meanOctoSVG()),rivals:RRIVALS.map(r=>({...r,d:r.d*RV.seg,img:svgImg(art(r.id)),fin:0,ph:Math.random()*6,boost:0,lap:-1,bx:0,wob:0,slow:0,spin:0,bumpAt:-9,sprayAcc:0}))};
   $('rResult').hidden=true; $('rPlay').hidden=false; $('rWord').textContent=''; rFlag(''); rMsg('');
   show('race'); rDots(); rLayout(); RC.raf=requestAnimationFrame(rFrame);
@@ -3335,21 +3371,22 @@ function rStep(dt){
     return;
   }
   const seg=RSEGS[Math.floor(rmod(c.d,L)/RV.seg)], pct=c.v/RV.speed;
-  const dir=c.done||c.spin>0?0:(c.keys.has('R')?1:0)-(c.keys.has('L')?1:0);
+  const dir=c.done||c.spin>0||c.stun>0?0:(c.keys.has('R')?1:0)-(c.keys.has('L')?1:0);
   // With ink on her wheels the steering is slippery: it is slow to answer, and she slides about.
   const sv=dir*RV.steer*Math.max(.6,Math.min(1,pct));
   c.xv=c.ink>0?c.xv+(sv-c.xv)*Math.min(1,dt*1.6)+Math.sin(c.t*5.3)*dt*4:sv;
   c.x+=(c.xv+c.bx)*dt; c.bx*=Math.exp(-dt*RV.bump.damp);
   // Curves pull her gently to the outside; the sand beside the road slows her down.
   c.x-=dt*RV.steer*pct*seg.curve*RV.cent; c.x=Math.max(-1.6,Math.min(1.6,c.x));
-  const want=c.done?RV.speed*.4:RV.speed*(c.boost>0?RV.boost:1)*(Math.abs(c.x)>1&&c.inv<=0?.6:1)*(c.spin>0?.55:1)*(c.ink>0?.65:1)*(c.slow>0?RV.bump.v:1)*(c.inv>0?1:Math.max(.5,1-RV.spray.slow*c.sprayN));
-  c.v+=(want-c.v)*Math.min(1,dt*(c.v<want?1.1:3)); c.boost-=dt; c.spin-=dt; c.ink-=dt; c.inv-=dt; c.slow-=dt; c.wob-=dt;
+  const want=c.done?RV.speed*.4:RV.speed*(c.boost>0?RV.boost:1)*(Math.abs(c.x)>1&&c.inv<=0?.6:1)*(c.spin>0?.55:1)*(c.ink>0?.65:1)*(c.slow>0?RV.bump.v:1)*(c.inv>0?1:Math.max(.5,1-RV.spray.slow*c.sprayN))*(c.stun>0?RV.eel.v:1);
+  c.v+=(want-c.v)*Math.min(1,dt*(c.v<want?1.1:3)); c.boost-=dt; c.spin-=dt; c.ink-=dt; c.inv-=dt; c.slow-=dt; c.wob-=dt; c.stun-=dt; c.deer-=dt;
   c.bgx+=seg.curve*pct*dt*.004;
   const d0=c.d; c.d+=c.v*dt;
   for(const h of c.hitodes)if(!h.got&&!c.done&&d0<h.d&&c.d>=h.d&&Math.abs(c.x-RV.lanes[h.lane])<.34){
     h.got=true; c.inv=RV.hitode.inv; c.boost=Math.max(c.boost,RV.hitode.boost); c.ink=0; c.spin=0;
     SFX.power(); SFX.rocket(); c.music?.duck(1.2); rBig('むてき！',false,1400); rMsg('ひかる ヒトデ！ むてきだ！');
   }
+  rEels(d0); rDeers(d0);
   const lap=Math.floor(c.d/L);
   if(!c.done&&lap>Math.floor(d0/L)&&lap<RV.laps){rBig(lap===RV.laps-1?'さいごの 1しゅう！':`${lap+1}しゅうめ！`,false,1400); rSnip()}
   const g=c.gates[c.gi];
@@ -3393,6 +3430,26 @@ function rStep(dt){
   rSpray(dt);
   if(!c.done&&c.d>=L*RV.laps)rFinish();
   if(!c.done){$('rPlace').textContent=rPlace()+'い'; $('rLap').textContent=`${Math.min(RV.laps,Math.floor(c.d/L)+1)} / ${RV.laps} しゅう`}
+}
+// チンアナゴ: pops up as she gets near its hole, and stuns her if she runs into it (measured from where her kart is drawn).
+function rEels(d0){
+  const c=RC, me=c.d+(c.kd||0), me0=d0+(c.kd||0);
+  for(const e of c.eels){
+    if(!e.up&&e.d-me<RV.eel.pop*RV.seg&&e.d>me){e.up=c.t; SFX.pyoko()}
+    if(e.hit||c.done||!(me0<e.d&&me>=e.d))continue;
+    if(Math.abs(c.x-RV.lanes[e.lane])>=RV.eel.w){e.hit=true; continue}
+    e.hit=true;
+    if(c.inv>0){e.down=c.t; SFX.pop(); rMsg('チンアナゴを はねとばした！'); continue}
+    c.stun=RV.eel.stun; c.xv=0; c.boost=0; SFX.stun(); rMsg('チンアナゴだ！ くらくら〜');
+  }
+}
+// The Christmas reindeer: run into it and she rides it, invincible, with a burst of speed and sleigh bells.
+function rDeers(d0){
+  const c=RC, me=c.d+(c.kd||0), me0=d0+(c.kd||0);
+  for(const h of c.deers)if(!h.got&&!c.done&&me0<h.d&&me>=h.d&&Math.abs(c.x-RV.lanes[h.lane])<.34){
+    h.got=true; c.deer=c.inv=RV.deer.inv; c.boost=Math.max(c.boost,RV.deer.boost); c.ink=0; c.spin=0; c.stun=0;
+    SFX.power(); SFX.jingle(); c.music?.duck(3.4); rBig('むてき！',false,1400); rMsg('トナカイに のった！ むてきだ！');
+  }
 }
 // Bubble spray. A rival close to her (just behind or a little ahead) sprays bubbles at her kart for as long as it
 // stays close. The bubbles are kept relative to her (how far along the road from her, and across), so the stream
@@ -3523,6 +3580,9 @@ function rDraw(){
   for(let n=RV.draw-1;n>=1;n--){const p=P[n]; if(!p.a)continue; for(const d of p.sg.deco)items.push({n,q:0,f:()=>rDeco(g,d,p.a.X+p.a.s*d.x*RV.road*W/2,p.a.Y,p.a.s*W/2)})}
   for(const e of c.inks){const rel=e.d+RV.ink.len*SL/2-cam, up=Math.min(1,((RV.ink.see+40)*SL-(e.d-c.d))/(8*SL)); if(up<=0||rel<SL*1.5||rel>(RV.draw-1)*SL)continue;
     const o=at(rel,e.side*1.4); if(o)items.push({n:o.n,q:.3,f:()=>rTako(g,at,e,o,up,cam)})}
+  for(const e of c.eels){const rel=e.d+(c.kd||0)-cam; if(rel<SL*1.2||rel>(RV.draw-1)*SL)continue;
+    const o=at(rel,RV.lanes[e.lane]); if(o)items.push({n:o.n,q:.45,f:()=>rEel(g,o,e,c.t)})}
+  for(const h of c.deers)if(!h.got){const rel=h.d+(c.kd||0)-cam; if(rel>SL&&rel<(RV.draw-1)*SL){const o=at(rel,RV.lanes[h.lane]); if(o)items.push({n:o.n,q:.4,f:()=>rDeerStand(g,o,c.t)})}}
   for(const h of c.hitodes)if(!h.got){const rel=h.d-cam; if(rel>SL&&rel<(RV.draw-1)*SL){const o=at(rel,RV.lanes[h.lane]); if(o)items.push({n:o.n,q:.4,f:()=>rHitode(g,o,c.t)})}}
   for(const gt of c.gates){const rel=gt.d-cam; if(rel<SL||rel>(RV.draw-1)*SL)continue;
     const o=at(rel,0); if(o)items.push({n:o.n,q:.5,f:()=>rGateDraw(g,gt,o)})}
@@ -3551,7 +3611,13 @@ function rDraw(){
     g.fillStyle=gl; g.beginPath(); g.ellipse(W/2,ky-70*k,R*1.25,R,0,0,7); g.fill();
     g.fillStyle='#fff'; for(let i=0;i<6;i++){const a=c.t*3+i*1.05, rr=R*(.75+.2*Math.sin(c.t*7+i)); rStar(g,W/2+Math.cos(a)*rr*1.2,ky-70*k+Math.sin(a)*rr*.8,10*k*(1+.5*Math.sin(c.t*10+i)),4,.45)}
   }
-  rKart(g,W/2,ky,k,pow?c.mePow:c.me,'#ffcf4d',tilt,1,fire,c.t,Math.max(0,Math.min(1,c.ink/.5)));
+  if(c.deer>0)rDeerRide(g,W/2,ky,k,c.me,tilt*.5,c.t,c.deer);
+  else rKart(g,W/2,ky+(c.stun>0?Math.sin(c.t*20)*3:0),k,pow?c.mePow:c.me,'#ffcf4d',tilt+(c.stun>0?Math.sin(c.t*9)*.12:0),1,fire,c.t,Math.max(0,Math.min(1,c.ink/.5)));
+  // Stunned: stars and little birds circling over her head.
+  if(c.stun>0){g.save(); g.globalAlpha=Math.min(1,c.stun/.3);
+    for(let i=0;i<5;i++){const a=c.t*5+i*1.257, X=W/2+Math.cos(a)*150*k, Y=ky-330*k+Math.sin(a)*40*k;
+      if(i%2){g.fillStyle='#ffe066'; rStar(g,X,Y,26*k,5,.45,a)}else{g.font=`${Math.round(46*k)}px sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillText('🐤',X,Y)}}
+    g.restore()}
   // The bubble spray, arcing from the rivals' karts onto hers (drawn last: it is all between them and the camera).
   const me=c.d+(c.kd||0);
   for(const b of c.spray){
@@ -3565,6 +3631,64 @@ function rDraw(){
     const a=i*2.4+c.t*(1+i%3), rr=(170+40*Math.sin(c.t*3+i))*k;
     rMini(g,W/2+Math.cos(a)*rr*1.15,ky-80*k+Math.sin(a)*rr*.45,(10+(i%4)*5)*k,.8);
   }
+}
+// A チンアナゴ's hole: a dark hollow in the sand with a pale rim and a few bubbles rising, so she can see where it
+// lives and pick another lane. Once she's close it pops up (the top of its picture rising out of the hole), and if
+// she knocked it while invincible it ducks back down.
+function rEel(g,o,e,t){
+  const R=260*o.k, fade=Math.exp(-Math.pow(o.n/RV.draw,2)*3);
+  g.save(); g.globalAlpha=fade;
+  g.fillStyle='#f6e7bd'; g.beginPath(); g.ellipse(o.X,o.Y,R*1.35,R*.42,0,0,7); g.fill();
+  g.fillStyle='#4a3a22'; g.beginPath(); g.ellipse(o.X,o.Y,R,R*.3,0,0,7); g.fill();
+  g.fillStyle='rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(o.X,o.Y-R*.05,R*.7,R*.17,0,0,7); g.fill();
+  for(let i=0;i<3;i++){const q=(t*.8+i/3+e.ph)%1; rMini(g,o.X+Math.sin(i*2+t*2)*R*.3,o.Y-q*R*1.6,Math.max(1.5,R*.09*(1-q*.4)),(1-q)*.8)}
+  const img=RC.eelImg, up=e.down?Math.max(0,1-(t-e.down)/.25):e.up?Math.min(1,(t-e.up)/.22):0;
+  if(up>0&&img.complete&&img.naturalWidth){
+    const Hh=820*o.k*up, Ww=820*o.k, sway=Math.sin(t*4+e.ph)*.06;
+    g.translate(o.X,o.Y); g.rotate(sway);
+    g.drawImage(img,0,0,img.naturalWidth,img.naturalHeight*up*.92,-Ww*.52,-Hh*.92,Ww,Hh*.92);
+  }
+  g.restore();
+}
+// The Christmas reindeer waiting on the road, bobbing in a golden glow like the starfish.
+function rDeerStand(g,o,t){
+  const img=RC.deerImg; if(!img.complete||!img.naturalWidth)return;
+  const w=620*o.k, h=w*1.1, y=o.Y-h-Math.abs(Math.sin(t*4))*w*.06, fade=Math.exp(-Math.pow(o.n/RV.draw,2)*3);
+  g.save(); g.globalAlpha=fade;
+  g.fillStyle='rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(o.X,o.Y,w*.35,w*.07,0,0,7); g.fill();
+  const R=w*(.85+.1*Math.sin(t*6)), gl=g.createRadialGradient(o.X,y+h*.5,0,o.X,y+h*.5,R);
+  gl.addColorStop(0,'rgba(255,250,200,.8)'); gl.addColorStop(.4,'rgba(255,214,90,.4)'); gl.addColorStop(1,'rgba(255,200,60,0)');
+  g.fillStyle=gl; g.beginPath(); g.arc(o.X,y+h*.5,R,0,7); g.fill();
+  g.drawImage(img,o.X-w/2,y,w,h);
+  g.restore();
+}
+// Her riding the reindeer, seen from behind as it gallops (a little off the ground: Christmas magic), with gold
+// sparkles from its hooves, bells on its harness, antlers either side of her and her crab on its back. In the
+// last second it flickers, as the starfish's glow does.
+function rDeerRide(g,X,Y,k,img,tilt,t,left){
+  if(left<1&&Math.sin(t*30)<0)return rKart(g,X,Y,k,img,'#ffcf4d',tilt,1,0,t,0);
+  const w=380*k, lift=18*k+Math.abs(Math.sin(t*7))*16*k, B='#9a6235', L='#d9a877';
+  g.save(); g.translate(X,Y); g.fillStyle='rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(0,0,w*.5,w*.08,0,0,7); g.fill();
+  for(let i=0;i<8;i++){const q=(t*1.8+i/8)%1; g.fillStyle=`rgba(255,226,120,${1-q})`; rStar(g,Math.sin(i*2.3)*w*.35,-lift+q*w*.12,w*.04*(1-q*.5),4,.45,t*3+i)}
+  g.translate(0,-lift); g.rotate(tilt||0);
+  // Antlers and ears, behind her.
+  g.strokeStyle='#c08850'; g.lineWidth=w*.045; g.lineCap='round';
+  for(const sx of [-1,1]){g.beginPath(); g.moveTo(sx*w*.12,-w*.98); g.quadraticCurveTo(sx*w*.3,-w*1.15,sx*w*.36,-w*1.42);
+    g.moveTo(sx*w*.27,-w*1.14); g.lineTo(sx*w*.44,-w*1.2); g.moveTo(sx*w*.33,-w*1.3); g.lineTo(sx*w*.22,-w*1.42); g.stroke();
+    g.fillStyle=B; g.beginPath(); g.ellipse(sx*w*.24,-w*.92,w*.1,w*.05,sx*.5,0,7); g.fill()}
+  g.fillStyle=B; g.beginPath(); g.arc(0,-w*.88,w*.17,0,7); g.fill();
+  // Galloping hind legs, then the body, a pale rump with a white tail, and a red harness with gold bells.
+  for(const sx of [-1,1]){const kick=Math.sin(t*14+(sx>0?Math.PI:0))*w*.06;
+    g.fillStyle=B; g.fillRect(sx*w*.2-w*.06,-w*.3,w*.12,w*.28+kick); g.fillStyle='#3a2418'; g.fillRect(sx*w*.2-w*.065,-w*.04+kick,w*.13,w*.07)}
+  g.fillStyle=B; g.beginPath(); g.ellipse(0,-w*.48,w*.42,w*.3,0,0,7); g.fill();
+  g.fillStyle=L; g.beginPath(); g.ellipse(0,-w*.36,w*.22,w*.17,0,0,7); g.fill();
+  g.fillStyle='#fff'; g.beginPath(); g.ellipse(0,-w*.5,w*.07,w*.09,0,0,7); g.fill();
+  g.strokeStyle='#e23b45'; g.lineWidth=w*.06; g.beginPath(); g.ellipse(0,-w*.6,w*.4,w*.14,0,Math.PI*.05,Math.PI*.95); g.stroke();
+  for(let i=0;i<5;i++){const a=Math.PI*(.15+i*.175), bx=Math.cos(a)*w*.4, by=-w*.6+Math.sin(a)*w*.14+Math.sin(t*16+i)*w*.01;
+    g.fillStyle='#ffd36e'; g.beginPath(); g.arc(bx,by+w*.03,w*.035,0,7); g.fill()}
+  // Her crab on its back.
+  if(img.complete&&img.naturalWidth){const iw=w*1.05, ih=iw*img.naturalHeight/img.naturalWidth; g.drawImage(img,-iw/2,-w*.62-ih*.82,iw,ih)}
+  g.restore();
 }
 // A small bubble for the spray: a ring with a pale fill and a bright spot. a: opacity.
 function rMini(g,x,y,R,a){
