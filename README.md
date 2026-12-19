@@ -99,9 +99,9 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   A kart close to her (just behind, or a little ahead) sprays a stream of little bubbles at her kart for as long as it stays close (あわシャワー！), slowing her by 8%.
   Sprays stack: two karts spraying her at once is 16%, three is 24%.
   A kart spinning round after she rams it can't spray, and while she's invincible the bubbles don't slow her.
-  Once a lap a チンアナゴ lives in one lane: a small dark hole in the sand, with bubbles rising from it, shows where it is from a long way off.
+  Three times a lap a チンアナゴ lives in one lane: a small dark hole in the sand, with bubbles rising from it, shows where it is from a long way off.
   It pops up as she gets close, and if she runs into it she's stunned for a second or so (くらくら〜), with chicks and stars circling her head, and can't steer; invincible, she knocks it back down its hole.
-  It never sits where a word is being called, or close to the ink, the starfish or the reindeer.
+  It never sits where a word is being called, or close to the ink, the starfish, the reindeer or another チンアナゴ.
   There are eight words in a race, and her place at the finish depends mostly on how many she found.
   The words (and ぼうけん's sentences) come from the kanji she has practised, picked more often the lower their level and the newer they are: this week's set 3x, last week's 1.5x, so this week's kanji are about half of them.
   An original racing tune (synthesised, 150 bpm, pitched up so the iPad's speakers carry it) plays underneath from どん！ to the finish, and dips whenever a word is called.

@@ -3252,12 +3252,12 @@ RV.bump={w:.2,len:230,push:1.3,damp:5,slow:1.1,v:.72,spin:1.1,cool:.6};
 // and they stack: two at once is 16%, three 24%. It starts `start` seconds into the race; a kart spinning round
 // from a bump can't spray, and while she's invincible the bubbles don't slow her.
 RV.spray={back:4,ahead:10,rate:28,T:.7,slow:.08,start:7};
-// チンアナゴ, once a lap: a small hole in the sand of one lane shows where it lives. When she is `pop` segments away it
+// チンアナゴ, `per` a lap: a small hole in the sand of one lane shows where it lives. When she is `pop` segments away it
 // pops up; if she drives into it (within `w` of its lane) she is stunned for `stun` seconds at `v` of her speed and
 // can't steer. Invincible, she just knocks it back down its hole.
 // Christmas: a reindeer (トナカイ) once a race, `after` segments past a row of bubbles; driving into it she rides it,
 // invincible, for `inv` seconds, with `boost` seconds of extra speed.
-RV.eel={pop:7,w:.3,stun:1.3,v:.3}; RV.deer={after:30,inv:7,boost:4};
+RV.eel={per:3,pop:7,w:.3,stun:1.3,v:.3}; RV.deer={after:30,inv:7,boost:4};
 Object.assign(RV,{rboost:2.5,hitode:{inv:6,boost:4,after:30},mark:56,markLen:36,ink:{see:66,len:12,t:2.2,w:.3}});
 // The track: [ease in, hold, ease out, curve, bubbles]. Each row of bubbles sits near the end of a long straight.
 const RTRACK=[[0,70,0,0],[20,40,20,2],[0,90,0,0,1],[25,50,25,-3],[0,90,0,0,1],[20,30,20,3],[20,30,20,-2],[0,90,0,0,1],
@@ -3317,20 +3317,22 @@ function startRace(){
   // there), in a random lane: it gives a long rocket boost and `inv` seconds of being invincible (ink, wrong bubbles
   // and the sand beside the road don't slow her or spin her).
   const hitodes=Array.from({length:RV.laps},(_,lap)=>({d:pick(gates.filter(g=>Math.floor(g.d/L)===lap)).d+RV.hitode.after*RV.seg,lane:Math.floor(Math.random()*3),got:false}));
-  // A チンアナゴ once a lap, in one of that lap's long gaps between rows of bubbles that has no ink, and at least
-  // 30 segments from any ink, starfish or reindeer (so nothing piles up at once). Never while a word is being called.
+  // `RV.eel.per` チンアナゴ a lap, in that lap's long gaps between rows of bubbles, at least 30 segments from any ink,
+  // starfish, reindeer or other チンアナゴ (so nothing piles up at once), and never while a word is being called.
   const isX=xmas(), SL=RV.seg;
   const deers=isX?[{d:pick(gates.filter(g=>!hitodes.some(h=>h.d===g.d+RV.hitode.after*SL))).d+RV.deer.after*SL,lane:Math.floor(Math.random()*3),got:false}]:[];
   const busy=[...inks.map(e=>[e.d-RV.ink.see*SL,e.d1]),...hitodes.map(h=>[h.d,h.d]),...deers.map(h=>[h.d,h.d])];
-  // If a lap is crowded, it settles for a smaller margin, and failing that sits 14 segments past one of the lap's rows.
+  // If a lap is crowded, it settles for a smaller margin, and failing that sits a set way past one of the lap's rows.
   const eels=[];
-  for(let lap=0;lap<RV.laps;lap++){
+  for(let lap=0;lap<RV.laps;lap++)for(let k=0;k<RV.eel.per;k++){
     const mine=gaps.filter(([lo,hi])=>Math.floor(lo*SL/L)<=lap&&Math.floor(hi*SL/L)>=lap), free=(d,m)=>Math.floor(d/L)===lap&&busy.every(([a,b])=>d<a-m*SL||d>b+m*SL);
     let at=0;
-    for(const m of [30,15,6])for(let n=0;n<40&&mine.length&&!at;n++){const [lo,hi]=pick(mine), d=Math.round(lo+Math.random()*(hi-lo))*SL; if(free(d,m))at=d}
-    if(!at)at=(gates.filter(g=>Math.floor(g.d/L)===lap).map(g=>g.d+14*SL).find(d=>free(d,6))||gates.find(g=>Math.floor(g.d/L)===lap).d+14*SL);
-    eels.push({d:at,lane:Math.floor(Math.random()*3),up:0,hit:false,down:0,ph:Math.random()*6});
+    for(const m of [30,20,12])for(let n=0;n<40&&mine.length&&!at;n++){const [lo,hi]=pick(mine), d=Math.round(lo+Math.random()*(hi-lo))*SL; if(free(d,m))at=d}
+    if(!at)at=gates.filter(g=>Math.floor(g.d/L)===lap).flatMap(g=>[14,48,62].map(o=>g.d+o*SL)).find(d=>free(d,8)&&!gates.some(g=>g.d>d&&g.d-d<RV.call*SL));
+    if(!at)continue;
+    busy.push([at,at]); eels.push({d:at,lane:Math.floor(Math.random()*3),up:0,hit:false,down:0,ph:Math.random()*6});
   }
+  eels.sort((a,b)=>a.d-b.d);
   RC={xmas:isX,eels,deers,deer:0,stun:0,eelImg:svgImg(art('eel')),deerImg:svgImg(DEER_SVG),gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,spray:[],sprayN:0,sprayMsg:-9,sprayFizz:0,bgx:0,raf:0,last:0,done:false,
     me:svgImg(takaSVG()),mePow:Object.assign(svgImg(takaSVG(true)),{pow:TAKA_POW}),tako:svgImg(art('octopus3')),mean:svgImg(meanOctoSVG()),rivals:RRIVALS.map(r=>({...r,d:r.d*RV.seg,img:svgImg(art(r.id)),fin:0,ph:Math.random()*6,boost:0,lap:-1,bx:0,wob:0,slow:0,spin:0,bumpAt:-9,sprayAcc:0}))};
   $('rResult').hidden=true; $('rPlay').hidden=false; $('rWord').textContent=''; rFlag(''); rMsg('');
