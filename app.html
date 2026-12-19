@@ -3257,7 +3257,7 @@ RV.spray={back:4,ahead:10,rate:28,T:.7,slow:.08,start:7};
 // can't steer. Invincible, she just knocks it back down its hole.
 // Christmas: a reindeer (トナカイ) once a race, `after` segments past a row of bubbles; driving into it she rides it,
 // invincible, for `inv` seconds, with `boost` seconds of extra speed.
-RV.eel={per:3,pop:7,w:.3,stun:1.3,v:.3}; RV.deer={after:30,inv:7,boost:4};
+RV.eel={per:6,pop:7,w:.3,stun:1.3,v:.3}; RV.deer={after:30,inv:7,boost:4};
 // むてき (the starfish or the reindeer) also speeds her up, a little less than a right bubble's boost: `mboost` x.
 RV.mboost=1.35;
 Object.assign(RV,{rboost:2.5,hitode:{inv:6,boost:4,after:30},mark:56,markLen:36,ink:{see:66,len:12,t:2.2,w:.3}});
@@ -3319,7 +3319,7 @@ function startRace(){
   // there), in a random lane: it gives a long rocket boost and `inv` seconds of being invincible (ink, wrong bubbles
   // and the sand beside the road don't slow her or spin her).
   const hitodes=Array.from({length:RV.laps},(_,lap)=>({d:pick(gates.filter(g=>Math.floor(g.d/L)===lap)).d+RV.hitode.after*RV.seg,lane:Math.floor(Math.random()*3),got:false}));
-  // `RV.eel.per` チンアナゴ a lap, in that lap's long gaps between rows of bubbles, at least 30 segments from any ink,
+  // `RV.eel.per` チンアナゴ a lap, in that lap's long gaps between rows of bubbles, at least 20 segments from any ink,
   // starfish, reindeer or other チンアナゴ (so nothing piles up at once), and never while a word is being called.
   const isX=xmas(), SL=RV.seg;
   const deers=isX?[{d:pick(gates.filter(g=>!hitodes.some(h=>h.d===g.d+RV.hitode.after*SL))).d+RV.deer.after*SL,lane:Math.floor(Math.random()*3),got:false}]:[];
@@ -3329,8 +3329,8 @@ function startRace(){
   for(let lap=0;lap<RV.laps;lap++)for(let k=0;k<RV.eel.per;k++){
     const mine=gaps.filter(([lo,hi])=>Math.floor(lo*SL/L)<=lap&&Math.floor(hi*SL/L)>=lap), free=(d,m)=>Math.floor(d/L)===lap&&busy.every(([a,b])=>d<a-m*SL||d>b+m*SL);
     let at=0;
-    for(const m of [30,20,12])for(let n=0;n<40&&mine.length&&!at;n++){const [lo,hi]=pick(mine), d=Math.round(lo+Math.random()*(hi-lo))*SL; if(free(d,m))at=d}
-    if(!at)at=gates.filter(g=>Math.floor(g.d/L)===lap).flatMap(g=>[14,48,62].map(o=>g.d+o*SL)).find(d=>free(d,8)&&!gates.some(g=>g.d>d&&g.d-d<RV.call*SL));
+    for(const m of [20,14,9])for(let n=0;n<60&&mine.length&&!at;n++){const [lo,hi]=pick(mine), d=Math.round(lo+Math.random()*(hi-lo))*SL; if(free(d,m))at=d}
+    if(!at)at=gates.filter(g=>Math.floor(g.d/L)===lap).flatMap(g=>[12,44,56,68].map(o=>g.d+o*SL)).find(d=>free(d,6)&&!gates.some(g=>g.d>d&&g.d-d<RV.call*SL));
     if(!at)continue;
     busy.push([at,at]); eels.push({d:at,lane:Math.floor(Math.random()*3),up:0,hit:false,down:0,ph:Math.random()*6});
   }
@@ -3640,12 +3640,12 @@ function rDraw(){
 // lives and pick another lane. Once she's close it pops up (the top of its picture rising out of the hole), and if
 // she knocked it while invincible it ducks back down.
 function rEel(g,o,e,t){
-  const R=170*o.k, fade=Math.exp(-Math.pow(o.n/RV.draw,2)*3);
+  const R=135*o.k, fade=Math.exp(-Math.pow(o.n/RV.draw,2)*3);
   g.save(); g.globalAlpha=fade;
-  g.fillStyle='rgba(255,246,215,.45)'; g.beginPath(); g.ellipse(o.X,o.Y,R*1.3,R*.4,0,0,7); g.fill();
-  g.fillStyle='rgba(120,92,52,.55)'; g.beginPath(); g.ellipse(o.X,o.Y,R,R*.3,0,0,7); g.fill();
-  g.fillStyle='rgba(60,40,20,.25)'; g.beginPath(); g.ellipse(o.X,o.Y-R*.04,R*.65,R*.16,0,0,7); g.fill();
-  for(let i=0;i<2;i++){const q=(t*.6+i/2+e.ph)%1; rMini(g,o.X+Math.sin(i*2+t*2)*R*.25,o.Y-q*R*1.3,Math.max(1,R*.07*(1-q*.4)),(1-q)*.45)}
+  g.fillStyle='rgba(255,246,215,.25)'; g.beginPath(); g.ellipse(o.X,o.Y,R*1.25,R*.38,0,0,7); g.fill();
+  g.fillStyle='rgba(140,110,66,.38)'; g.beginPath(); g.ellipse(o.X,o.Y,R,R*.3,0,0,7); g.fill();
+  g.fillStyle='rgba(80,56,28,.16)'; g.beginPath(); g.ellipse(o.X,o.Y-R*.04,R*.6,R*.15,0,0,7); g.fill();
+  {const q=(t*.5+e.ph)%1; rMini(g,o.X+Math.sin(t*2)*R*.2,o.Y-q*R*1.2,Math.max(1,R*.06*(1-q*.4)),(1-q)*.3)}
   const img=RC.eelImg, up=e.down?Math.max(0,1-(t-e.down)/.25):e.up?Math.min(1,(t-e.up)/.22):0;
   if(up>0&&img.complete&&img.naturalWidth){
     const Hh=820*o.k*up, Ww=820*o.k, sway=Math.sin(t*4+e.ph)*.06;

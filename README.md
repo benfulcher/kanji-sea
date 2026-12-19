@@ -99,7 +99,7 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   A kart close to her (just behind, or a little ahead) sprays a stream of little bubbles at her kart for as long as it stays close (あわシャワー！), slowing her by 8%.
   Sprays stack: two karts spraying her at once is 16%, three is 24%.
   A kart spinning round after she rams it can't spray, and while she's invincible the bubbles don't slow her.
-  Three times a lap a チンアナゴ lives in one lane: a small dark hole in the sand, with bubbles rising from it, shows where it is from a long way off.
+  Six times a lap a チンアナゴ lives in one lane: a faint little hole in the sand, with a bubble now and then, gives away where it is if she looks carefully.
   It pops up as she gets close, and if she runs into it she's stunned for a second or so (くらくら〜), with chicks and stars circling her head, and can't steer; invincible, she knocks it back down its hole.
   It never sits where a word is being called, or close to the ink, the starfish, the reindeer or another チンアナゴ.
   There are eight words in a race, and her place at the finish depends mostly on how many she found.
