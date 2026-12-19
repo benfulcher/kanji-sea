@@ -519,20 +519,40 @@ ruby rt{font-family:var(--f-ui);font-size:.5em;font-weight:700;color:var(--sun)}
 @media (prefers-reduced-motion: reduce){
   .swimmer,.swimmer .bob,.swimmer .face,.weed,.host .legs,.host .tk,.bcrab .legs,.bcrab .tk,.sting .bell,.cele .art,.carrier.in,.carrier.out,#board .start.pulse{animation:none!important}
 }
+/* ---------- Christmas (until midnight on 1 January, Sydney time; body.xmas) ----------
+   Snow drifting down over everything, fairy lights along the top of the tank, a little tree in the sand, a Santa hat
+   on the crab, and a メリー クリスマス pill by the title. */
+body:not(.xmas) .xmas-only,body:not(.xmas) #snow{display:none}
+#snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:12}
+#snow i{position:absolute;top:0;font-style:normal;color:#fff;line-height:1;text-shadow:0 0 6px rgba(255,255,255,.6);
+  animation:snowfall var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes snowfall{from{transform:translate(0,-40px) rotate(0)}to{transform:translate(var(--dx),calc(100vh + 40px)) rotate(var(--r))}}
+.lights{position:absolute;left:0;right:0;top:0;height:40px;z-index:1;pointer-events:none}
+.lights svg{position:absolute;inset:0;width:100%;height:100%}
+.lights .bulb{position:absolute;width:11px;height:15px;margin-left:-5.5px;border-radius:50% 50% 45% 45%;
+  animation:twinkle 1.3s ease-in-out infinite alternate}
+.lights .bulb::before{content:"";position:absolute;left:3px;top:-4px;width:5px;height:5px;border-radius:1px;background:#3b4a3f}
+@keyframes twinkle{from{opacity:.5;filter:brightness(.8)}to{opacity:1;filter:brightness(1.25)}}
+.tank .xtree{position:absolute;right:3%;bottom:8px;width:clamp(58px,7vw,80px);z-index:1;cursor:pointer}
+.tank .xtree.tapped>*{animation:jiggle .5s ease-out}
+@media (prefers-reduced-motion:reduce){#snow{display:none!important}.lights .bulb{animation:none}}
 </style>
 
 <div id="app">
+  <div id="snow" aria-hidden="true"></div>
   <!-- HOME -->
   <section class="screen" id="home">
     <div class="wrap">
       <div class="top">
         <h1><small>1ねん かんじ</small>かんじの うみ</h1>
-        <div class="row"><button class="pill" id="soundBtn" aria-pressed="true"></button><span class="pill" id="friendCount"></span><button class="pill nag" id="backupNag" hidden>💾 バックアップ してね</button></div>
+        <div class="row"><span class="pill xmas-only">🎄 メリー クリスマス！</span><button class="pill" id="soundBtn" aria-pressed="true"></button><span class="pill" id="friendCount"></span><button class="pill nag" id="backupNag" hidden>💾 バックアップ してね</button></div>
       </div>
       <div class="tank" id="tank" aria-label="すいそう">
         <div class="rays"></div>
         <div id="weeds"></div>
         <div class="sand"></div>
+        <div class="lights xmas-only" id="lights"></div>
+        <div class="xtree art xmas-only" id="xtree" aria-label="クリスマスツリー"></div>
         <div class="deco art" id="deco"></div>
         <div id="swimmers"></div>
         <div class="host" id="host"><div class="say" id="hostSay"></div><div class="tk art" id="hostArt"></div></div>
@@ -737,6 +757,8 @@ ruby rt{font-family:var(--f-ui);font-size:.5em;font-weight:700;color:var(--sun)}
 </div>
 
 <script>
+// Christmas: on until midnight at the start of 1 January 2027, Sydney time (13:00 UTC on 31 December).
+const XMAS_END=Date.UTC(2026,11,31,13), xmas=()=>Date.now()<XMAS_END;
 const STROKES = /*__STROKES__*/null;
 
 // Book order (光文書院 くりかえし かんじドリル 1年 上). Lesson numbers are the drill's own.
@@ -926,7 +948,7 @@ const songCredit=k=>`<a class="songby" href="${SONGS[k].link}" target="_blank" r
 
 // ---------- sea sounds (synthesised with Web Audio; start after the first tap) ----------
 const SFX=(()=>{
-  let ctx=null,master=null,noise=null,on=true,songsAsked=false;
+  let ctx=null,master=null,noise=null,on=true,songsAsked=false,bg=null,songsOn=0;
   const songBuf={}, playing=new Set();
   async function loadSong(k){
     const S=SONGS[k], get=async u=>{const r=await fetch(u);if(!r.ok)throw r.status;return ctx.decodeAudioData(await r.arrayBuffer())};
@@ -966,6 +988,10 @@ const SFX=(()=>{
   return {
     unlock(){if(on)init()},
     get on(){return on},
+    get ready(){return !!ctx&&ctx.state==='running'},
+    get bgOn(){return !!bg},
+    bgStop(){bg?.stop()},
+    duckBg(sec){bg?.duck(sec)},
     toggle(){on=!on;try{localStorage.setItem('kanjiSea.sound',on?'on':'off')}catch(e){}if(on){init();bubbles(3)}else playing.forEach(f=>f());return on},
     // A song preview from `from` seconds in, for `len` seconds or to the end of the clip, fading out over the last 2 s
     // (0.4 s for a short snippet). Returns a function that fades it out and stops it, or nothing when the sound is off
@@ -977,8 +1003,11 @@ const SFX=(()=>{
       g.gain.setValueAtTime(.0001,now); g.gain.exponentialRampToValueAtTime(vol,now+.03);
       g.gain.setValueAtTime(vol,Math.max(now+.05,end-fade)); g.gain.linearRampToValueAtTime(0,end);
       src.buffer=b; src.connect(g).connect(master); src.start(now,from); src.stop(end+.05);
-      const stop=()=>{if(!playing.delete(stop))return; const t=ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0,t,.15); src.stop(t+.8)};
-      playing.add(stop); src.onended=()=>playing.delete(stop);
+      // The Christmas music on the home screen goes quiet while a song plays.
+      let done=false; const over=()=>{if(done)return; done=true; if(--songsOn<=0){songsOn=0; bg?.hush(false)}};
+      songsOn++; bg?.hush(true);
+      const stop=()=>{over(); if(!playing.delete(stop))return; const t=ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0,t,.15); src.stop(t+.8)};
+      playing.add(stop); src.onended=()=>{over(); playing.delete(stop)};
       return stop;
     }),
     pop:go(()=>tone({f0:700,f1:1700,dur:.08,vol:.13})),
@@ -998,6 +1027,10 @@ const SFX=(()=>{
     // A bubble gun: a hollow pop as the bubble leaves the barrel, then a trail of little bubbles.
     // Bubble spray hitting her kart: a soft patter of tiny bubbles (played every fraction of a second while it lasts).
     spray:go(()=>bubbles(2,0,.06,.035)),
+    // Jingle Bells, the first line (Pierpont, 1857), on a bell-like triangle wave, with sleigh bells on every beat.
+    jingle:go(()=>{const q=.19, E=659, G=784, C=523, D=587;
+      let t=0; for(const [f,b] of [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4]]){tone({type:'triangle',f0:f,t,dur:Math.max(.18,b*q*.95),vol:.15}); tone({f0:f*2,t,dur:.12,vol:.04}); t+=b*q}
+      for(let i=0;i<16;i++)hiss({t:i*q,dur:.09,f0:6500,f1:9500,q:4,vol:.06})}),
     // A kart bumping into her: a thud and a little springy boing (bonk(true): a bigger one).
     bonk:go(big=>{tone({type:'triangle',f0:170,f1:60,dur:.2,vol:.3});hiss({dur:.14,f0:1800,f1:400,q:.8,vol:.18});
       tone({type:'triangle',f0:big?260:330,f1:big?900:620,t:.05,dur:big?.45:.25,vol:.1,vib:big?14:20})}),
@@ -1072,6 +1105,51 @@ const SFX=(()=>{
         clearTimeout(timer); timer=setTimeout(()=>out.gain.setTargetAtTime(LOUD,ctx.currentTime,.3),(until-now)*1000)};
       return {stop,duck};
     }),
+    // Christmas music for the home screen: an original music-box arrangement of two public-domain carols, Jingle Bells
+    // (Pierpont, 1857; with sleigh bells) and Deck the Halls (traditional Welsh), over a soft bass, one after the other
+    // round and round. Scheduled half a second ahead. Returns {stop, duck(seconds), hush(on)}: duck turns it down
+    // for speech, hush silences it while a song preview plays. It stops by itself once Christmas is over.
+    xmasMusic:go(()=>{
+      if(bg)return bg;
+      const out=ctx.createGain(), LOUD=1.3; out.gain.value=0; out.gain.setTargetAtTime(LOUD,ctx.currentTime,.4); out.connect(master);
+      const C=523,D=587,E=659,F=698,Fs=740,G=784,A=880,B=988,C6=1047,B4=494, c=131,d=147,f=175,g=196;
+      const TUNES=[
+        {q:.3,bells:1,roots:[c,c,c,c,f,c,d,g,c,c,c,c,f,c,g,c],notes:[
+          [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
+          [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],
+          [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
+          [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[C,4]]},
+        {q:.32,roots:[c,c,g,c,c,c,g,c,g,c,d,g,c,c,f,c],notes:[
+          [G,1.5],[F,.5],[E,1],[D,1],[C,1],[D,1],[E,1],[C,1],[D,.5],[E,.5],[F,.5],[D,.5],[E,1.5],[D,.5],[C,1],[B4,1],[C,2],
+          [G,1.5],[F,.5],[E,1],[D,1],[C,1],[D,1],[E,1],[C,1],[D,.5],[E,.5],[F,.5],[D,.5],[E,1.5],[D,.5],[C,1],[B4,1],[C,2],
+          [D,1.5],[E,.5],[F,1],[D,1],[E,1.5],[F,.5],[G,1],[D,1],[E,.5],[Fs,.5],[G,1],[A,.5],[B,.5],[C6,1],[B,1],[A,1],[G,2],
+          [G,1.5],[F,.5],[E,1],[D,1],[C,1],[D,1],[E,1],[C,1],[A,.5],[A,.5],[A,.5],[A,.5],[G,1.5],[F,.5],[E,1],[D,1],[C,2]]}];
+      const build=k=>{const T=TUNES[k], ev=[]; let b=0;
+        for(const [fq,len] of T.notes){ev.push({b,fq,len}); b+=len}
+        T.roots.forEach((r,bar)=>ev.push({b:bar*4,bass:r},{b:bar*4+2,bass:r*1.5}));
+        if(T.bells)for(let i=0;i<b;i++)ev.push({b:i,bell:1});
+        return {T,len:b,ev:ev.sort((x,y)=>x.b-y.b)}};
+      let tune=0, cur=build(0), i=0, start=ctx.currentTime+.4, iv=0, timer=0, until=0, hushed=false;
+      const play=(e,t,q)=>{
+        if(e.fq){tone({type:'triangle',f0:e.fq,t,dur:Math.min(.9,e.len*q*.95)+.05,vol:.1,to:out}); tone({f0:e.fq*2,t,dur:.25,vol:.025,to:out})}
+        else if(e.bass)tone({f0:e.bass,t,dur:.4,vol:e.b%4?.07:.13,to:out});
+        else hiss({t,dur:.07,f0:7000,f1:9000,q:4,vol:.03,to:out});
+      };
+      const tick=()=>{
+        if(!xmas())return stop();
+        for(;;){const e=cur.ev[i];
+          if(!e){start+=(cur.len+2)*cur.T.q; tune=(tune+1)%TUNES.length; cur=build(tune); i=0; continue}
+          const at=start+e.b*cur.T.q; if(at>ctx.currentTime+.5)break;
+          if(at>=ctx.currentTime-.05)play(e,at-ctx.currentTime,cur.T.q); i++}
+      };
+      const level=()=>hushed?0:ctx.currentTime<until?LOUD*.3:LOUD;
+      const stop=()=>{if(!playing.delete(stop))return; bg=null; clearInterval(iv); clearTimeout(timer); out.gain.setTargetAtTime(0,ctx.currentTime,.15); setTimeout(()=>out.disconnect(),900)};
+      const duck=sec=>{const now=ctx.currentTime; until=Math.max(until,now+sec); out.gain.setTargetAtTime(level(),now,.08);
+        clearTimeout(timer); timer=setTimeout(()=>out.gain.setTargetAtTime(level(),ctx.currentTime,.4),(until-now)*1000+30)};
+      const hush=h=>{hushed=h; out.gain.setTargetAtTime(level(),ctx.currentTime,h?.1:.5)};
+      playing.add(stop); iv=setInterval(tick,100); tick();
+      return bg={stop,duck,hush};
+    }),
     // The glowing starfish: a magic power-up, a shimmering sweep up two octaves and a bright chord that rings on.
     power:go(()=>{
       [523,659,784,1047,1319,1568,2093,2637].forEach((f,j)=>tone({type:'square',f0:f,t:j*.045,dur:.12,vol:.05}));
@@ -1144,6 +1222,10 @@ const KAWAII={
 // Legs are in two groups (.legs.a and .legs.b) that rock against each other as it walks.
 // power: the starfish's glow in the race, with walking legs 1.7x as long, shining gold, in a wider viewBox (TAKA_POW).
 const TAKA_POW={x:-70,y:-50,w:300,h:205};
+// A Santa hat for her shell at Christmas: a red cap flopping over to the right, a white fur band and a pompom.
+const SANTA_HAT='<g stroke="#8c1c24" stroke-width="1.6" stroke-linejoin="round"><path d="M60 29Q62 6 86 4Q104 4 116 22Q104 15 98 28Z" fill="#e23b45"/>'+
+  '<path d="M66 12Q74 7 84 8" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/></g>'+
+  '<rect x="56" y="24" width="46" height="11" rx="5.5" fill="#fff" stroke="#d6dde0" stroke-width="1.4"/><circle cx="117" cy="24" r="6" fill="#fff" stroke="#d6dde0" stroke-width="1.4"/>';
 function takaSVG(power){
   const C='#f47a45', D='#a8452a', leg=(pts,w=4.2,glow)=>{const d='M'+pts.map(q=>q.join(' ')).join('L');
     if(glow)return `<path d="${d}" stroke="#fff3a0" stroke-opacity=".35" stroke-width="${w+9}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="#ffb300" stroke-width="${w+2.2}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="#fff6b8" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`+
@@ -1158,7 +1240,7 @@ function takaSVG(power){
   return `<svg viewBox="${vb}" aria-hidden="true"><g class="legs a">${[l[0],l[2],r[1],r[3]].map(q=>leg(q)).join('')}</g><g class="legs b">${[l[1],l[3],r[0],r[2]].map(q=>leg(q)).join('')}</g>`+
     `${leg([[68,68],[58,82],[64,96]],5)}${leg([[92,68],[102,82],[96,96]],5)}<path d="M60 94q4 8 9 2M100 94q-4 8 -9 2" stroke="${D}" stroke-width="2.4" fill="#fff3e6" stroke-linecap="round"/>`+
     `<path d="M80 26Q106 26 107 50Q106 74 80 76Q54 74 53 50Q54 26 80 26Z" fill="${C}" stroke="${D}" stroke-width="2"/><path d="M76 26l4-7 4 7" fill="${C}" stroke="${D}" stroke-width="2" stroke-linejoin="round"/>`+
-    `<g fill="#ffd2b8"><circle cx="66" cy="36" r="3"/><circle cx="96" cy="38" r="2.4"/><circle cx="62" cy="62" r="2"/><circle cx="99" cy="63" r="2.6"/><circle cx="80" cy="69" r="2"/></g>${kface(72,88,47,4.2)}</svg>`;
+    `<g fill="#ffd2b8"><circle cx="66" cy="36" r="3"/><circle cx="96" cy="38" r="2.4"/><circle cx="62" cy="62" r="2"/><circle cx="99" cy="63" r="2.6"/><circle cx="80" cy="69" r="2"/></g>${kface(72,88,47,4.2)}${xmas()?SANTA_HAT:''}</svg>`;
 }
 function octoSVG(c){return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round"><path d="M30 56Q20 76 10 78"/><path d="M40 60Q34 82 26 92"/><path d="M50 62Q53 84 46 94"/><path d="M60 60Q66 82 74 92"/><path d="M70 56Q80 76 90 78"/></g><ellipse cx="50" cy="38" rx="31" ry="29" fill="${c}"/><circle cx="36" cy="21" r="4" fill="#fff" opacity=".35"/><circle cx="62" cy="17" r="3" fill="#fff" opacity=".35"/><ellipse cx="40" cy="40" rx="7" ry="8" fill="#fff"/><ellipse cx="60" cy="40" rx="7" ry="8" fill="#fff"/><circle cx="41" cy="42" r="3.6" fill="#22122f"/><circle cx="61" cy="42" r="3.6" fill="#22122f"/><circle cx="30" cy="52" r="4.5" fill="#ff5d8f" opacity=".45"/><circle cx="70" cy="52" r="4.5" fill="#ff5d8f" opacity=".45"/><path d="M45 54Q50 59 55 54" stroke="#22122f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`}
 // The mean octopus for the race: bigger, dark plum, with cross eyebrows, narrowed red eyes and a fanged scowl.
@@ -1414,11 +1496,11 @@ function say(text,who='read'){
   try{
     const c=VOICES[who]||VOICES.read, u=new SpeechSynthesisUtterance(text), v=pickVoice(c.want);
     u.lang='ja-JP'; u.rate=c.rate; u.pitch=c.pitch; if(v)u.voice=v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    speechSynthesis.cancel(); speechSynthesis.speak(u); SFX.duckBg(Math.min(6,1+text.length*.18));
   }catch(e){}
 }
 function seeded(s){let h=0;for(const ch of s)h=(h*31+ch.codePointAt(0))>>>0;return()=>{h=(h*1103515245+12345)>>>0;return(h>>>8)/16777216}}
-function show(id){for(const s of ['home','practice','quiz','bouken','race'])$(s).hidden=s!==id; $(id).scrollTop=0}
+function show(id){for(const s of ['home','practice','quiz','bouken','race'])$(s).hidden=s!==id; $(id).scrollTop=0; homeMusic()}
 
 // ---------- SRS: WaniKani-style stages, but every review is writing from memory ----------
 const HOUR=3600e3;
@@ -2027,7 +2109,7 @@ function lockedTap(){
 }
 const setWeek=i=>{P.wk={i:Math.max(0,Math.min(SECTIONS.length-1,i)),t:Date.now()}; save(); renderHome()};
 $('wkPrev').onclick=()=>setWeek(weekIndex()-1); $('wkNext').onclick=()=>setWeek(weekIndex()+1);
-function renderHome(){renderTank();renderLadder();renderWeek();renderReefs();renderBackup();show('home'); setTimeout(praise,1300)}
+function renderHome(){applyXmas();renderTank();renderLadder();renderWeek();renderReefs();renderBackup();show('home'); setTimeout(praise,1300)}
 
 // ---------- practice board ----------
 const board=$('board'), gGhost=$('gGhost'), gInk=$('gInk'), gHint=$('gHint'), live=$('live');
@@ -3213,7 +3295,7 @@ function startRace(){
   // there), in a random lane: it gives a long rocket boost and `inv` seconds of being invincible (ink, wrong bubbles
   // and the sand beside the road don't slow her or spin her).
   const hitodes=Array.from({length:RV.laps},(_,lap)=>({d:pick(gates.filter(g=>Math.floor(g.d/L)===lap)).d+RV.hitode.after*RV.seg,lane:Math.floor(Math.random()*3),got:false}));
-  RC={gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,spray:[],sprayN:0,sprayMsg:-9,sprayFizz:0,bgx:0,raf:0,last:0,done:false,
+  RC={xmas:xmas(),gates,inks,hitodes,inv:0,gi:0,d:0,x:0,xv:0,v:0,t:0,go:3,keys:new Set(),score:0,res:[],spin:0,boost:0,ink:0,bx:0,wob:0,slow:0,spray:[],sprayN:0,sprayMsg:-9,sprayFizz:0,bgx:0,raf:0,last:0,done:false,
     me:svgImg(takaSVG()),mePow:Object.assign(svgImg(takaSVG(true)),{pow:TAKA_POW}),tako:svgImg(art('octopus3')),mean:svgImg(meanOctoSVG()),rivals:RRIVALS.map(r=>({...r,d:r.d*RV.seg,img:svgImg(art(r.id)),fin:0,ph:Math.random()*6,boost:0,lap:-1,bx:0,wob:0,slow:0,spin:0,bumpAt:-9,sprayAcc:0}))};
   $('rResult').hidden=true; $('rPlay').hidden=false; $('rWord').textContent=''; rFlag(''); rMsg('');
   show('race'); rDots(); rLayout(); RC.raf=requestAnimationFrame(rFrame);
@@ -3423,7 +3505,7 @@ function rDraw(){
     if(!a||b.Y>=maxy)continue;
     const alt=Math.floor(sg.i/3)%2, fog=1-Math.exp(-Math.pow(n/RV.draw,2)*3);
     g.fillStyle=alt?'#2f9a8e':'#2a8c82'; g.fillRect(0,b.Y-1,W,a.Y-b.Y+1);
-    quad(a,b,a.w*1.12,b.w*1.12,0,0,alt?'#ff8fab':'#fff3e0');
+    quad(a,b,a.w*1.12,b.w*1.12,0,0,alt?(c.xmas?'#e23b45':'#ff8fab'):(c.xmas?'#fff':'#fff3e0'));
     quad(a,b,a.w,b.w,0,0,alt?'#ead6a0':'#e2cc92');
     if(sg.i<2)for(let k=0;k<8;k++)quad(a,b,a.w/8,b.w/8,-1+(2*k+1)/8,-1+(2*k+1)/8,(k+sg.i)%2?'#22122f':'#fff');
     else if(alt)for(const l of [-1/3,1/3])quad(a,b,a.w*.025,b.w*.025,l,l,'rgba(255,255,255,.75)');
@@ -3661,7 +3743,15 @@ function rGateDraw(g,gt,o){
 function rDeco(g,d,X,Y,k){
   const t=RC.t, h=d.h;
   g.lineCap='round';
-  if(d.t==='kelp'){
+  if(RC.xmas&&d.t==='kelp'&&d.ph<3){
+    // Christmas: a little tree with a star and baubles in place of half the kelp.
+    const H=1300*h*k, Wd=H*.42;
+    g.fillStyle='#8a5a36'; g.fillRect(X-Wd*.1,Y-H*.14,Wd*.2,H*.14);
+    g.fillStyle='#2f9e5a'; for(const [y0,y1,w] of [[.12,.95,1],[.3,.7,.78],[.5,.45,.55]]){g.beginPath(); g.moveTo(X,Y-H*y1-H*.18); g.lineTo(X+Wd*w,Y-H*y0); g.lineTo(X-Wd*w,Y-H*y0); g.closePath(); g.fill()}
+    const cols=['#e23b45','#ffd36e','#5fc0ef','#ff8fd1'];
+    for(let i=0;i<6;i++){const yy=.2+.13*(i%4)+.04*(i>>2), xx=((i*.37+d.ph)%1-.5)*Wd*(1-yy)*1.3; g.fillStyle=cols[i%4]; g.beginPath(); g.arc(X+xx,Y-H*yy,Math.max(1,Wd*.07),0,7); g.fill()}
+    g.fillStyle='#ffd36e'; rStar(g,X,Y-H*1.14,Math.max(2,Wd*.2),5,.45);
+  }else if(d.t==='kelp'){
     g.strokeStyle='#2fae6b'; g.lineWidth=Math.max(1,60*k);
     for(const o of [-90,0,90]){const top=Y-1500*h*k*(o?.8:1); g.beginPath(); g.moveTo(X+o*k,Y);
       for(let i=1;i<=4;i++){const yy=Y+(top-Y)*i/4; g.quadraticCurveTo(X+o*k+Math.sin(t*1.5+d.ph+i)*120*k,yy+(top-Y)/8,X+o*k+Math.sin(t*1.5+d.ph+i+1)*60*k,yy)} g.stroke()}
@@ -3731,10 +3821,52 @@ $('backupSave').onclick=$('backupNag').onclick=backupSave;
 $('backupLoad').onclick=()=>$('backupFile').click();
 $('backupFile').onchange=e=>{const f=e.target.files[0]; e.target.value=''; if(f)backupLoad(f)};
 
+// ---------- Christmas ----------
+// A little tree with a face, a star and baubles, standing in the tank's sand. Tap it for Jingle Bells.
+const XTREE=`<svg viewBox="0 0 80 112" aria-hidden="true"><rect x="34" y="92" width="12" height="16" rx="3" fill="#8a5a36"/>`+
+  `<g fill="#2f9e5a" stroke="#1f6e3e" stroke-width="2" stroke-linejoin="round"><path d="M40 14L64 50H16Z"/><path d="M40 32L70 74H10Z"/><path d="M40 52L76 96H4Z"/></g>`+
+  `<path d="M20 70Q40 80 62 66M14 90Q40 100 68 86" stroke="#ffd36e" stroke-width="2.4" fill="none" stroke-linecap="round"/>`+
+  `<g stroke="#fff" stroke-opacity=".5" stroke-width="1"><circle cx="26" cy="47" r="4" fill="#e23b45"/><circle cx="56" cy="64" r="4" fill="#5fc0ef"/><circle cx="20" cy="84" r="4" fill="#ffd36e"/><circle cx="62" cy="92" r="4" fill="#e23b45"/><circle cx="44" cy="38" r="3.4" fill="#ff8fd1"/></g>`+
+  `${kface(33,47,62,3.2)}<path d="M40 2l3.5 7.5 8 .8-6 5.4 1.8 8-7.3-4.2-7.3 4.2 1.8-8-6-5.4 8-.8Z" fill="#ffd36e" stroke="#e0a520" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+// Fairy lights strung in swags along the top of the tank, twinkling in turn.
+function renderLights(){
+  const n=16, sw=4, colors=['#ff4d5e','#ffd36e','#62d6a2','#5fc0ef','#ff8fd1'];
+  let wire='M0 4', bulbs='';
+  for(let j=0;j<sw;j++){const a=j/sw*100, b=(j+1)/sw*100; wire+=` Q${(a+b)/2} 30 ${b} 4`}
+  for(let i=0;i<n;i++){const f=(i+.5)/n, q=f*sw%1, y=4+26*2*q*(1-q)*1.0, c=colors[i%colors.length];
+    bulbs+=`<i class="bulb" style="left:${f*100}%;top:${y}px;background:${c};box-shadow:0 0 10px 3px ${c}88;animation-delay:${-(i%3)*.45}s"></i>`}
+  $('lights').innerHTML=`<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="${wire}" stroke="#3b4a3f" stroke-width="1.6" fill="none" vector-effect="non-scaling-stroke"/></svg>${bulbs}`;
+}
+// Snowflakes drifting down over every screen (not with reduced motion; see the CSS).
+function renderSnow(){
+  const r=seeded('snow'); let h='';
+  for(let i=0;i<34;i++){const big=r()<.3;
+    h+=`<i style="left:${r()*100}%;font-size:${big?14+r()*10:7+r()*6}px;opacity:${.5+r()*.45};--d:${9+r()*10}s;--dl:${-r()*19}s;--dx:${(r()-.5)*90}px;--r:${(r()<.5?-1:1)*(180+r()*360)}deg">${big?'❄':'•'}</i>`}
+  $('snow').innerHTML=h;
+}
+// Christmas on or off. Checked again each time the home screen shows, so it turns off at midnight on 1 January
+// even if the app was left open (and the crab's hat comes off with it).
+let xmasOn=null;
+function applyXmas(){
+  const on=xmas(); if(on===xmasOn)return; xmasOn=on;
+  document.body.classList.toggle('xmas',on);
+  if(on){renderLights(); renderSnow(); $('xtree').innerHTML=XTREE}else{$('snow').innerHTML=''}
+  $('hostArt').innerHTML=takaSVG(); $('ctaTaka').innerHTML=takaSVG();
+}
+// The Christmas music plays on the home screen at Christmas while the sound is on, the page is in view and the
+// audio has been unlocked by a tap (iPads won't play before one); anywhere else it stops.
+function homeMusic(){
+  const want=xmas()&&SFX.on&&SFX.ready&&!$('home').hidden&&!document.hidden;
+  if(want&&!SFX.bgOn)SFX.xmasMusic(); else if(!want&&SFX.bgOn)SFX.bgStop();
+}
+document.addEventListener('visibilitychange',homeMusic);
+document.addEventListener('pointerdown',()=>setTimeout(homeMusic,250),true);
+$('xtree').addEventListener('pointerdown',()=>{const t=$('xtree'); SFX.unlock(); SFX.duckBg(3.6); SFX.jingle(); t.classList.remove('tapped'); void t.offsetWidth; t.classList.add('tapped')});
+
 // ---------- boot ----------
 $('hostArt').innerHTML=takaSVG(); $('coachArt').innerHTML=art('octopus'); $('deco').innerHTML=art('kmush');
 const soundLabel=()=>{$('soundBtn').textContent=SFX.on?'おと ON':'おと OFF';$('soundBtn').setAttribute('aria-pressed',SFX.on)};
-$('soundBtn').onclick=()=>{SFX.toggle();soundLabel()}; soundLabel();
+$('soundBtn').onclick=()=>{SFX.toggle();soundLabel();setTimeout(homeMusic,250)}; soundLabel();
 // Writing board size (large, medium, small), remembered on this device like the sound setting.
 const SIZES=[1,.66,.45];
 function setSize(i){
@@ -3747,5 +3879,5 @@ $('sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 for(const ev of ['pointerdown','touchend','click'])document.addEventListener(ev,()=>SFX.unlock(),{capture:true});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.classList.contains('critter')&&!b.closest('.pad')&&b.id!=='soundBtn')SFX.pop()},true);
 $('ctaRay').innerHTML=art('ray'); $('ctaYomi').innerHTML=art('dumbo'); $('ctaBun').innerHTML=art('kturtle'); $('ctaOcto').innerHTML=art('octopus'); $('ctaTaka').innerHTML=takaSVG(); $('ctaFlag').innerHTML=FLAG; $('qRay').innerHTML=raySVG('#9cc0cf');
-renderWeeds(); renderHome(); setTimeout(welcome,900);
+applyXmas(); renderWeeds(); renderHome(); setTimeout(welcome,900);
 </script>

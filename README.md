@@ -34,6 +34,9 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   **ぼうけん and レース are locked (🔒) until she passes the week's test**, which means every kanji in the set written with no misses (the same perfect test that digs up the set's fossil).
   Tapping a locked game points her to the week's card and the crab tells her what to do.
   A new week locks them again until its set's test is passed.
+- **Christmas (until midnight on 1 January 2027, Sydney time):** snow drifts down over every screen, fairy lights twinkle along the top of the tank, a little Christmas tree with a face stands in the sand (tap it for Jingle Bells), the タカアシガニ wears a Santa hat everywhere, and the race has candy-cane road edges and Christmas trees among the kelp.
+  The home screen plays Christmas music (an original music-box arrangement of Jingle Bells and Deck the Halls, both public domain) while the sound is on; it goes quiet under speech and song previews and stops on every other screen.
+  It all switches off by itself at `XMAS_END` in `app.html`, even if the app is left open over midnight.
 - **Tests (🐳 テスト):** each set has a test that goes through its kanji once each, with no hints, inside a whale's mouth.
   A set's test is locked (🔒) until every kanji in it has been written on its own (the green star); tapping it then has the crab name the kanji still to write.
   Strokes stay as she wrote them rather than snapping to the model, but each still has to fit to count.
