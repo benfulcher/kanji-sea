@@ -31,7 +31,7 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   When school doesn't move on to a new set on a Saturday (no test, or no new kanji that week), add that date to `NO_TEST` in `app.html` and the set stays for another week (2026-11-07 had no test, and the week from 2026-11-21 had no new kanji, so こおりの うみ stayed a second week).
   **School is on break from 2026-12-19 until further notice**, so `HOLD` in `app.html` keeps ちんぼつせん as this week's set and the week doesn't move on by itself; set `HOLD` to `null` when new kanji start again.
   If school gets ahead or behind, a grown-up can move it with the ◀ ▶ next to こんしゅう at the bottom of the home screen; from then on it counts Saturdays from that setting.
-  **ぼうけん and レース are locked (🔒) until she passes the week's test**, which means every kanji in the set written with no misses (the same perfect test that digs up the set's fossil).
+  **ぼうけん, レース and がったい are locked (🔒) until she passes the week's test**, which means every kanji in the set written with no misses (the same perfect test that digs up the set's fossil).
   Tapping a locked game points her to the week's card and the crab tells her what to do.
   A new week locks them again until its set's test is passed.
 - **Christmas (until midnight on 1 January 2027, Sydney time):** snow drifts down over every screen, fairy lights twinkle along the top of the tank, a little Christmas tree with a face stands in the sand (tap it for Jingle Bells), the タカアシガニ wears a Santa hat everywhere, and the race has candy-cane road edges and Christmas trees among the kelp.
@@ -106,6 +106,15 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   The words (and ぼうけん's sentences) come from the kanji she has practised, picked more often the lower their level and the newer they are: this week's set 3x, last week's 1.5x, so this week's kanji are about half of them.
   An original racing tune (synthesised, 150 bpm, pitched up so the iPad's speakers carry it) plays underneath from どん！ to the finish, and dips whenever a word is called.
   The opening of さかなのおにいさん かわちゃん's おさかなしりとりずかん plays for 4 seconds at the start, at the new lap and at the finish, and the next 1.5 seconds of it with the rockets for each right bubble.
+- **Joining kanji (がったい):** she is a メンダコ in the middle of the board with part of a kanji on its back, and has to swim to the corner with the rest of it (亻 on its back, 木 in a corner: 休).
+  Touch and hold, and it swims towards her finger (the arrow keys work too).
+  A hungry crab peeks in from one of the four edges, then chases it in wobbly bursts, stopping to snip its claws and now and then scuttling sideways.
+  If the crab catches it (ぱくっ！) the board starts again from the middle, with the crab coming from a different edge.
+  A wrong corner greys out; the right one joins the two parts into the whole kanji, with its picture and reading spoken.
+  There are eight boards, the crab a little faster on each, and the score is how many she got with no wrong corner.
+  The kanji come from the ones she has practised, leaning towards this week's and low-level ones, as in レース; ones too simple to cut in two (一, 山, 女...) are left out.
+  Where each kanji is cut is in `SPLIT` in `app.html`, so new kanji need a line there to join in.
+  `GT_CLASH` lists the parts that would make some other real kanji together (木 and 目: 相), so they are never offered as a wrong corner.
 - **Practice squares:** after a mistake writing a kanji from memory (in a test, a review, practice or a lesson's かく), four squares open for optional free practice, as in the drill book.
   Trace the first two over a faint outline, then write it in the other two; the ink isn't checked.
 - **Reading game (よめるかな？):** a stingray brings a kanji, and you find its reading in a fish tank and tap it.
