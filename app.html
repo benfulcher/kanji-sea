@@ -473,6 +473,7 @@ ruby rt{font-family:var(--f-ui);font-size:.5em;font-weight:700;color:var(--sun)}
 .gtcrab.run .art{animation:gtscut .16s ease-in-out infinite alternate}
 .gtcrab.chomp .art{animation:jiggle .35s ease-out 3}
 @keyframes gtscut{from{transform:rotate(-5deg)}to{transform:rotate(5deg) translateY(-4px)}}
+.gtaim{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:4px solid var(--sun);opacity:.75;pointer-events:none;z-index:1}
 .gtwarn{z-index:3;font-size:44px;font-weight:900;color:var(--sun);text-shadow:0 3px 0 rgba(0,0,0,.45);animation:jiggle .45s ease-out infinite}
 .gtwin{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;
   padding:16px 26px;border-radius:26px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 5px var(--sun),0 0 50px 12px rgba(255,211,110,.6);font-weight:900;font-size:30px;animation:gtpop .35s cubic-bezier(.3,1.6,.6,1)}
@@ -777,7 +778,8 @@ body:not(.xmas) .xmas-only,body:not(.xmas) #snow{display:none}
       </div>
       <div id="gtPlay" class="bwrap">
         <div class="sbox" id="gtBox">
-          <div class="stage" id="gtStage" aria-label="ゆびで さわった ほうへ メンダコが およぐよ">
+          <div class="stage" id="gtStage" aria-label="さわった ところへ メンダコが およぐよ">
+            <div class="gtaim" id="gtAim" hidden></div>
             <div id="gtCorners"></div>
             <div class="gtme" id="gtMe"><div class="bod"><div class="art" id="gtMeArt"></div><div class="gtile" id="gtBack"></div></div></div>
             <div class="gtcrab" id="gtCrab"><div class="art" id="gtCrabArt"></div></div>
@@ -4038,7 +4040,7 @@ function gtNext(){
   gtDots();
   gtReset(); gtPlace();
 }
-// Back to the middle, with the crab waiting outside a new edge. She has to lift her finger and touch again to move.
+// Back to the middle, with the crab waiting outside a new edge.
 function gtReset(){
   const c=GT, edge=c.edge=pick([0,1,2,3].filter(e=>e!==c.edge)), q=.3+Math.random()*.4;
   Object.assign(c,{mode:'play',x:.5,y:.5,vx:0,vy:0,aim:null,wait:GTV.wait+(c.i?0:1.2),in:false});
@@ -4062,7 +4064,8 @@ function gtPlace(){
   const put=(el,x,y,s)=>{el.style.width=s+'px'; el.style.transform=`translate(${x-s/2}px,${y-s/2}px)`};
   [...$('gtCorners').children].forEach((el,i)=>{const s=GTV.tile*u, [x,y]=gtCorner(i); put(el,x,y,s); el.style.height=s+'px'});
   put($('gtMe'),c.x*c.W,c.y*c.H,GTV.me*u); $('gtBack').style.width=$('gtBack').style.height=GTV.me*.8*u+'px';
-  const k=c.crab, w=$('gtWarn');
+  const k=c.crab, w=$('gtWarn'), a=$('gtAim');
+  a.hidden=!c.aim; if(c.aim)a.style.transform=`translate(${c.aim[0]}px,${c.aim[1]}px)`;
   if(!c.in){
     // Outside its edge, creeping in so its claws show, with a ！ beside it.
     const peek=Math.max(0,1-c.wait/1)*.1*u-.06*u, along=k.edge%2?k.q*c.H:k.q*c.W;
@@ -4080,9 +4083,11 @@ function gtFrame(ts){
 }
 function gtStep(dt){
   const c=GT, u=gtUnit(), k=c.crab; c.t+=dt;
-  // She swims towards the finger (or by the arrow keys), and glides to a stop.
+  // A tap or click sends her straight to that point, and she glides to a stop there; holding and dragging moves the
+  // point along with the finger. The arrow keys steer instead, and forget the point.
   let px=c.x*c.W, py=c.y*c.H, dx=(c.keys.has('R')?1:0)-(c.keys.has('L')?1:0), dy=(c.keys.has('D')?1:0)-(c.keys.has('U')?1:0), f=1;
-  if(!dx&&!dy&&c.aim){dx=c.aim[0]-px; dy=c.aim[1]-py; f=Math.min(1,Math.hypot(dx,dy)/(.08*u))}
+  if(dx||dy)c.aim=null;
+  else if(c.aim){dx=c.aim[0]-px; dy=c.aim[1]-py; f=Math.min(1,Math.hypot(dx,dy)/(.08*u)); if(f<.1)c.aim=null}
   const L=Math.hypot(dx,dy)||1, ease=Math.min(1,dt*9); c.vx+=(dx/L*GTV.v*u*f-c.vx)*ease; c.vy+=(dy/L*GTV.v*u*f-c.vy)*ease;
   px=Math.max(.1*u,Math.min(c.W-.1*u,px+c.vx*dt)); py=Math.max(.255*u,Math.min(c.H-.1*u,py+c.vy*dt)); c.x=px/c.W; c.y=py/c.H;
   for(let i=0;i<4;i++){
@@ -4137,11 +4142,11 @@ function gtFinish(){
   const aim=e=>{const b=st.getBoundingClientRect(); if(GT?.mode==='play')GT.aim=[e.clientX-b.left,e.clientY-b.top]};
   st.addEventListener('pointerdown',e=>{e.preventDefault(); id=e.pointerId; try{st.setPointerCapture(id)}catch(_){} aim(e)});
   st.addEventListener('pointermove',e=>{if(e.pointerId===id)aim(e)});
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])st.addEventListener(ev,e=>{if(e.pointerId===id){id=null; if(GT)GT.aim=null}});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])st.addEventListener(ev,e=>{if(e.pointerId===id)id=null});
   st.addEventListener('contextmenu',e=>e.preventDefault());
   addEventListener('keydown',e=>{const k=K[e.key]; if(!k||!GT||$('gattai').hidden)return; e.preventDefault(); GT.keys.add(k)});
   addEventListener('keyup',e=>{const k=K[e.key]; if(k&&GT)GT.keys.delete(k)});
-  addEventListener('blur',()=>{if(GT){GT.keys.clear(); GT.aim=null}});
+  addEventListener('blur',()=>GT?.keys.clear());
 }
 $('playGattai').onclick=()=>gamesLocked()?lockedTap():startGattai(); $('gtAgain').onclick=startGattai;
 $('gtHome').onclick=$('backHome5').onclick=()=>{if(GT){cancelAnimationFrame(GT.raf); GT=null} renderHome()};

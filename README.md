@@ -107,7 +107,7 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   An original racing tune (synthesised, 150 bpm, pitched up so the iPad's speakers carry it) plays underneath from どん！ to the finish, and dips whenever a word is called.
   The opening of さかなのおにいさん かわちゃん's おさかなしりとりずかん plays for 4 seconds at the start, at the new lap and at the finish, and the next 1.5 seconds of it with the rockets for each right bubble.
 - **Joining kanji (がったい):** she is a メンダコ in the middle of the board with part of a kanji on its back, and has to swim to the corner with the rest of it (亻 on its back, 木 in a corner: 休).
-  Touch and hold, and it swims towards her finger (the arrow keys work too).
+  A tap or a mouse click sends it straight to that point (marked with a ring), and holding and dragging steers it as it goes; the arrow keys work too.
   A hungry crab peeks in from one of the four edges, then chases it in wobbly bursts, stopping to snip its claws and now and then scuttling sideways.
   If the crab catches it (ぱくっ！) the board starts again from the middle, with the crab coming from a different edge.
   A wrong corner greys out; the right one joins the two parts into the whole kanji, with its picture and reading spoken.
