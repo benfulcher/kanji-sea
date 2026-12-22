@@ -470,6 +470,15 @@ ruby rt{font-family:var(--f-ui);font-size:.5em;font-weight:700;color:var(--sun)}
 .gtme .gtile{left:50%;top:0;translate:-50% -74%;box-shadow:0 0 0 3px var(--coral),0 3px 0 3px rgba(0,0,0,.2)}
 .gtme.eaten .bod{animation:gtspin .8s ease-in forwards}
 @keyframes gtspin{to{transform:rotate(540deg) scale(.15);opacity:0}}
+.gtstreak{font-weight:900;font-size:22px}
+.gtstreak b{display:inline-block;min-width:1.2em;text-align:center;font-size:36px;line-height:1;color:var(--sun);font-variant-numeric:tabular-nums}
+.gtstreak.up b{animation:gtpop .35s cubic-bezier(.3,1.6,.6,1)}
+.gtstreak.lost b{color:var(--coral);animation:shake .45s}
+.gtshadow{position:absolute;left:0;top:0;border-radius:50%;background:rgba(6,25,42,.45);pointer-events:none;z-index:1}
+.gtile.rattle svg{animation:gtrattle .1s linear infinite alternate}
+.gtile.rattle{box-shadow:0 0 0 5px var(--coral),0 0 24px 6px rgba(255,130,102,.7)}
+@keyframes gtrattle{from{transform:translate(-3px,2px) rotate(-3deg)}to{transform:translate(3px,-2px) rotate(3deg)}}
+.gtfx{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;z-index:1}
 .gtcrab.run .art{animation:gtscut .16s ease-in-out infinite alternate}
 .gtcrab.chomp .art{animation:jiggle .35s ease-out 3}
 @keyframes gtscut{from{transform:rotate(-5deg)}to{transform:rotate(5deg) translateY(-4px)}}
@@ -482,7 +491,7 @@ ruby rt{font-family:var(--f-ui);font-size:.5em;font-weight:700;color:var(--sun)}
 .gtwin .b path{stroke:#d9480f}
 @keyframes gtpop{from{transform:scale(.4)}}
 @keyframes gta{from{transform:translateX(-45px)}}@keyframes gtb{from{transform:translateX(45px)}}
-@media (prefers-reduced-motion:reduce){.gtme .bod,.gtcrab.run .art,.gtwarn,.gtwin,.gtwin g{animation:none}}
+@media (prefers-reduced-motion:reduce){.gtme .bod,.gtcrab.run .art,.gtile.rattle svg,.gtstreak b,.gtwarn,.gtwin,.gtwin g{animation:none}}
 /* After a mistake: optional practice squares like the drill book's, the first two with a faint outline to trace. */
 .extra{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:center;touch-action:none}
 .extra .chip{grid-column:1/-1;justify-self:end;padding:6px 16px}
@@ -774,6 +783,7 @@ body:not(.xmas) .xmas-only,body:not(.xmas) #snow{display:none}
     <div class="bwrap">
       <div class="bar">
         <button class="back" id="backHome5">← もどる</button>
+        <div class="gtstreak" id="gtStreak">れんぞく <b>0</b></div>
         <div class="dots" id="gtDots"></div>
       </div>
       <div id="gtPlay" class="bwrap">
@@ -782,6 +792,7 @@ body:not(.xmas) .xmas-only,body:not(.xmas) #snow{display:none}
             <div class="gtaim" id="gtAim" hidden></div>
             <div id="gtCorners"></div>
             <div class="gtme" id="gtMe"><div class="bod"><div class="art" id="gtMeArt"></div><div class="gtile" id="gtBack"></div></div></div>
+            <div class="gtshadow" id="gtShadow" hidden></div>
             <div class="gtcrab" id="gtCrab"><div class="art" id="gtCrabArt"></div></div>
             <div class="gtwarn" id="gtWarn" hidden>！</div>
             <div id="gtWin"></div>
@@ -4011,10 +4022,12 @@ function gtParts(k){
   const [a,b,w]=SPLIT[k], first=Array.isArray(w)?w:Array.from({length:w},(_,i)=>i+1), S=STROKES[k];
   return [{k,name:a,side:0,d:S.filter((_,i)=>first.includes(i+1))},{k,name:b,side:1,d:S.filter((_,i)=>!first.includes(i+1))}];
 }
-// Sizes and speeds, in stage heights (a second). The crab gets a little faster each board, from v0 to v1. It chases in
-// bursts of `run` seconds, wandering off line by up to about `noise` radians, then stops for `stop` seconds to snip its
-// claws, and one burst in five is a scuttle sideways. It peeks in from its edge for `wait` seconds first.
-const GTV={n:8,me:.22,tile:.24,inset:.15,v:.46,crab:.19,v0:.12,v1:.2,run:[.6,1.6],stop:[.2,.7],noise:.9,wait:1.6,eat:.125,reach:.15};
+// Sizes and speeds, in stage heights (a second). Each board is a level: once in the arena the crab goes at v0, plus dv
+// for every level after the first. It chases in bursts of `run` seconds, wandering off line by up to about `noise`
+// radians, then stops for `stop` seconds to snip its claws, and one burst in five is a scuttle sideways.
+// Its entrance: after `wait` seconds, of which the last `warn` rattle the corner it is under, it leaps out for `jump`
+// seconds, landing `land` in towards the middle, and poses for `pose` seconds. It can't catch her until the pose is over.
+const GTV={n:8,me:.22,tile:.24,inset:.15,v:.46,crab:.19,v0:.13,dv:.013,run:[.6,1.6],stop:[.2,.7],noise:.9,wait:1.8,warn:1,jump:.8,land:.27,pose:.5,eat:.125,reach:.15};
 const gtRand=([a,b])=>a+Math.random()*(b-a);
 const gtSVG=ds=>`<svg viewBox="0 0 109 109" aria-hidden="true"><path class="grid" d="M54.5 6V103M6 54.5H103"/>${ds.map(d=>`<path d="${d}"/>`).join('')}</svg>`;
 let GT=null;
@@ -4030,8 +4043,8 @@ function startGattai(){
   if(GT)cancelAnimationFrame(GT.raf);
   let pool=ORDER.filter(k=>{const p=prog(k);return SPLIT[k]&&(p.t||p.w)}); if(pool.length<4)pool=ORDER.filter(k=>SPLIT[k]);
   const ks=[]; while(ks.length<GTV.n)ks.push(...wSample(pool,pool.map(gameWeight),GTV.n-ks.length));
-  GT={ks,i:0,res:[],score:0,caught:0,keys:new Set(),aim:null,raf:0,last:0,t:0,mode:'play',W:0,H:0};
-  $('gtMeArt').innerHTML=art('dumbo');
+  GT={ks,i:0,res:[],score:0,streak:0,best:0,caught:0,keys:new Set(),aim:null,raf:0,last:0,t:0,mode:'play',W:0,H:0};
+  $('gtMeArt').innerHTML=art('dumbo'); gtStreak('');
   // The hungry crab: the red one with cross eyebrows.
   $('gtCrabArt').innerHTML=art('kcrab').replace('</svg>','<path d="M34 47l11 6M66 47l-11 6" stroke="#5a1210" stroke-width="3.4" stroke-linecap="round"/></svg>');
   $('gtResult').hidden=true; $('gtPlay').hidden=false; show('gattai'); gtNext(); gtLayout();
@@ -4043,14 +4056,33 @@ function gtNext(){
   const c=GT; c.r=gtRound(c.ks[c.i]); c.miss=false; $('gtWin').innerHTML=''; $('gtBack').innerHTML=gtSVG(c.r.back.d);
   $('gtCorners').innerHTML=c.r.corners.map(p=>`<div class="gtile">${gtSVG(p.d)}</div>`).join('');
   gtDots();
-  gtReset(); gtPlace();
+  gtReset(); gtPlace(); if(c.i)gtMsg(`レベル ${c.i+1}！ カニが はやく なったよ`);
 }
-// Back to the middle, with the crab waiting outside a new edge.
+// The run of boards got right with no wrong corner. A wrong corner puts it back to zero.
+function gtStreak(how){const e=$('gtStreak'); e.lastElementChild.textContent=GT.streak; e.className='gtstreak'; void e.offsetWidth; if(how)e.classList.add(how)}
+// Back to the middle, with the crab hidden under a corner that is chosen when it starts to rattle.
 function gtReset(){
-  const c=GT, edge=c.edge=pick([0,1,2,3].filter(e=>e!==c.edge)), q=.3+Math.random()*.4;
-  Object.assign(c,{mode:'play',x:.5,y:.5,vx:0,vy:0,aim:null,wait:GTV.wait+(c.i?0:1.2),in:false});
-  c.crab={edge,q,ang:0,err:0,mode:'run',left:gtRand(GTV.run),side:1};
-  $('gtMe').classList.remove('eaten'); $('gtCrab').classList.remove('chomp');
+  const c=GT;
+  Object.assign(c,{mode:'play',x:.5,y:.5,vx:0,vy:0,aim:null,wait:GTV.wait+(c.i||c.caught?0:1.2),jump:0,in:false});
+  c.crab={from:-1,x:0,y:0,h:0,ang:0,err:0,mode:'stop',left:GTV.pose,safe:GTV.pose,side:1};
+  for(const e of $('gtCorners').children)e.classList.remove('rattle');
+  $('gtMe').classList.remove('eaten'); $('gtCrab').classList.remove('chomp','run');
+}
+// The crab's corner: any that isn't close to her or to where she is heading.
+function gtPickCorner(){
+  const c=GT, u=gtUnit(), far=([x,y],i)=>{const [a,b]=gtCorner(i); return Math.hypot(a-x,b-y)};
+  const me=[c.x*c.W,c.y*c.H], ok=[0,1,2,3].filter(i=>far(me,i)>.42*u&&(!c.aim||far(c.aim,i)>.3*u));
+  return ok.length?pick(ok):[0,1,2,3].sort((i,j)=>far(me,j)-far(me,i))[0];
+}
+// It lands with a thud: a ring and puffs of sand spread out, and the board shakes.
+function gtLand(x,y){
+  SFX.thud(); SFX.critter('click'); if(reduce)return;
+  const u=gtUnit(), st=$('gtStage'), fx=(size,css,frames,ms)=>{const e=document.createElement('div'); e.className='gtfx'; e.style.cssText=`width:${size}px;height:${size}px;margin:${-size/2}px 0 0 ${-size/2}px;${css}`;
+    st.appendChild(e); e.animate(frames,{duration:ms,easing:'ease-out',fill:'forwards'}).onfinish=()=>e.remove()};
+  const at=(dx,dy,k)=>`translate(${x+dx}px,${y+dy}px) scale(${k})`;
+  for(const [ms,k] of [[500,1],[750,1.5]])fx(u*.34,'border:6px solid #ffe9b0',[{transform:at(0,0,.2),opacity:.9},{transform:at(0,0,k),opacity:0}],ms);
+  for(let i=0;i<12;i++){const a=i/12*6.283, r=u*(.13+Math.random()*.1); fx(u*(.03+Math.random()*.03),'background:#e9cf98',[{transform:at(0,0,.5),opacity:1},{transform:at(Math.cos(a)*r,Math.sin(a)*r,1.2),opacity:0}],600)}
+  st.animate([0,-9,8,-6,4,0].map((d,i)=>({transform:`translate(${i%2?d/2:0}px,${d}px)`})),{duration:360});
 }
 let gtMsgT=0;
 function gtMsg(t,ms=1800){const m=$('gtMsg'); m.textContent=t; m.classList.toggle('on',!!t); clearTimeout(gtMsgT); if(t)gtMsgT=setTimeout(()=>m.classList.remove('on'),ms)}
@@ -4071,15 +4103,14 @@ function gtPlace(){
   put($('gtMe'),c.x*c.W,c.y*c.H,GTV.me*u); $('gtBack').style.width=$('gtBack').style.height=GTV.me*.8*u+'px';
   const k=c.crab, w=$('gtWarn'), a=$('gtAim');
   a.hidden=!c.aim; if(c.aim)a.style.transform=`translate(${c.aim[0]}px,${c.aim[1]}px)`;
-  if(!c.in){
-    // Outside its edge, creeping in so its claws show, with a ！ beside it.
-    const peek=Math.max(0,1-c.wait/1)*.1*u-.06*u, along=k.edge%2?k.q*c.H:k.q*c.W;
-    [k.x,k.y]=k.edge===0?[along,peek]:k.edge===1?[c.W-peek,along]:k.edge===2?[along,c.H-peek]:[peek,along];
-    const cx=Math.min(c.W-50,Math.max(24,k.x)), cy=Math.min(c.H-70,Math.max(10,k.y)); w.style.transform='';
-    w.style.left=(k.edge===3?u*.15:k.edge===1?c.W-u*.19:cx+u*.1)+'px'; w.style.top=(k.edge===0?u*.1:k.edge===2?c.H-u*.2:cy)+'px';
-  }
-  w.hidden=c.in||c.mode!=='play'||c.wait>1.3;
-  put($('gtCrab'),k.x,k.y,GTV.crab*u);
+  // Under its corner it can't be seen; the ！ sits beside the corner, towards the middle.
+  const up=c.in||c.jump>0; w.hidden=c.mode!=='play'||up||k.from<0;
+  if(!w.hidden){const [x,y]=gtCorner(k.from); w.style.left=x+(x<c.W/2?.15:-.19)*u+'px'; w.style.top=y-30+'px'}
+  const s=GTV.crab*u, el=$('gtCrab'), sh=$('gtShadow'); el.style.width=s+'px'; el.style.visibility=up?'visible':'hidden';
+  // In the air it comes up towards the viewer, turning a somersault, with its shadow left on the sea floor.
+  const big=1+k.h*1.3, y=c.in?k.y:Math.max(Math.min(k.y,s*big*.5),k.y-k.h*.3*u); // never off the top
+  el.style.transform=`translate(${k.x-s/2}px,${y-s/2}px) scale(${big}) rotate(${c.in||reduce?0:360*c.jump/GTV.jump}deg)`;
+  sh.hidden=c.in||!up; sh.style.width=s+'px'; sh.style.height=s*.45+'px'; sh.style.transform=`translate(${k.x-s/2}px,${k.y+s*.15}px) scale(${1-k.h*.4})`;
 }
 function gtFrame(ts){
   const c=GT; if(!c||$('gattai').hidden){if(c)c.raf=0; return}
@@ -4098,11 +4129,20 @@ function gtStep(dt){
   for(let i=0;i<4;i++){
     const [x,y]=gtCorner(i); if(c.r.out[i]||Math.hypot(px-x,py-y)>GTV.reach*u)continue;
     if(c.r.corners[i]===c.r.rest)return gtJoin(i);
-    c.r.out[i]=c.miss=true; $('gtCorners').children[i].classList.add('no'); SFX.bloop(); gtMsg('ざんねん！ かんじに ならないよ');
+    c.r.out[i]=c.miss=true; $('gtCorners').children[i].classList.add('no'); SFX.bloop();
+    gtMsg(c.streak?'ざんねん！ れんぞくが 0に もどっちゃった':'ざんねん！ かんじに ならないよ',2200); c.streak=0; gtStreak('lost');
   }
   if(!c.in){
-    const was=c.wait; c.wait-=dt; if(was>1.3&&c.wait<=1.3){SFX.pyoko(); if(!c.i&&!c.caught)gtMsg('カニが きた！ にげて！')}
-    if(c.wait<=0){c.in=true; k.ang=Math.atan2(py-k.y,px-k.x)}
+    if(c.wait>0){
+      c.wait-=dt;
+      if(k.from<0&&c.wait<=GTV.warn){k.from=gtPickCorner(); $('gtCorners').children[k.from].classList.add('rattle'); SFX.critter('click'); if(!c.i&&!c.caught)gtMsg('なにか いる…！')}
+      if(c.wait<=0){$('gtCorners').children[k.from].classList.remove('rattle'); SFX.boing(true); c.jump=.001; if(!c.i&&!c.caught)gtMsg('カニだ！ にげて！')}
+      return;
+    }
+    // The leap, from the corner towards the middle.
+    c.jump+=dt; const p=Math.min(1,c.jump/GTV.jump), [x,y]=gtCorner(k.from), a=Math.atan2(c.H/2-y,c.W/2-x);
+    k.x=x+Math.cos(a)*GTV.land*u*p; k.y=y+Math.sin(a)*GTV.land*u*p; k.h=Math.sin(p*Math.PI);
+    if(p===1){c.in=true; k.h=0; k.ang=Math.atan2(py-k.y,px-k.x); gtLand(k.x,k.y)}
     return;
   }
   // The crab: bursts of chasing, a wobbly aim, stops to snip, and now and then a scuttle sideways.
@@ -4116,10 +4156,10 @@ function gtStep(dt){
   if(k.mode!=='stop'){
     const want=Math.atan2(py-k.y,px-k.x)+Math.max(-1.1,Math.min(1.1,k.err))+(k.mode==='side'?k.side*1.4:0);
     k.ang+=Math.atan2(Math.sin(want-k.ang),Math.cos(want-k.ang))*Math.min(1,dt*6);
-    const v=(GTV.v0+(GTV.v1-GTV.v0)*c.i/(GTV.n-1))*u*(k.mode==='side'?1.3:1), m=.05*u;
+    const v=(GTV.v0+GTV.dv*c.i)*u*(k.mode==='side'?1.3:1), m=.05*u;
     k.x=Math.max(m,Math.min(c.W-m,k.x+Math.cos(k.ang)*v*dt)); k.y=Math.max(m,Math.min(c.H-m,k.y+Math.sin(k.ang)*v*dt));
   }
-  if(Math.hypot(k.x-px,k.y-py)<GTV.eat*u)gtCaught();
+  if((k.safe-=dt)<=0&&Math.hypot(k.x-px,k.y-py)<GTV.eat*u)gtCaught();
 }
 // Caught: the board starts again from the middle (the same corners, with any wrong ones still greyed out).
 function gtCaught(){
@@ -4128,7 +4168,8 @@ function gtCaught(){
 }
 function gtJoin(i){
   const c=GT, {k,back,rest}=c.r, r=pick(INFO[k].r.filter(r=>r[0]!=='*')); c.mode='win'; c.aim=null;
-  c.res[c.i]=!c.miss; if(!c.miss)c.score++; gtDots();
+  c.res[c.i]=!c.miss; if(!c.miss){c.score++; c.best=Math.max(c.best,++c.streak); gtStreak('up')} gtDots();
+  for(const e of $('gtCorners').children)e.classList.remove('rattle');
   $('gtCorners').children[i].classList.add('yes'); $('gtCrab').classList.remove('run'); $('gtMsg').classList.remove('on');
   const g=(p,cl)=>`<g class="${cl}">${p.d.map(d=>`<path d="${d}"/>`).join('')}</g>`;
   $('gtWin').innerHTML=`<div class="gtwin"><svg viewBox="0 0 109 109" aria-hidden="true">${g(back,'a')}${g(rest,'b')}</svg><span>${INFO[k].pic} ${kana(r)}</span></div>`;
@@ -4139,8 +4180,9 @@ function gtFinish(){
   const c=GT, n=GTV.n; cancelAnimationFrame(c.raf); c.raf=0; $('gtPlay').hidden=true; $('gtResult').hidden=false;
   $('gtResArt').innerHTML=art('dumbo'); $('gtScore').textContent=`${c.score} / ${n}`;
   if(c.score>=n*.75)SFX.fanfare(); else SFX.chime();
+  const rec=c.best>(P.gtBest||0); if(rec){P.gtBest=c.best; save()}
   GOOD.work++; if(c.score>=n*.75)GOOD.gattai++;
-  $('gtResText').textContent=(c.score===n?'ぜんぶ いっぱつで がったい！':c.score>=n*.75?'がったい めいじんだ！':'もういちど がったい しよう！')+(c.caught?` カニに ${c.caught}かい つかまったよ`:' カニに いちども つかまらなかった！');
+  $('gtResText').textContent=`いちばん ながい れんぞく: ${c.best}${rec?'（しんきろく！）':`（きろく ${P.gtBest||0}）`}。`+(c.score===n?'ぜんぶ いっぱつで がったい！':c.score>=n*.75?'がったい めいじんだ！':'もういちど がったい しよう！')+(c.caught?` カニに ${c.caught}かい つかまったよ`:' カニに いちども つかまらなかった！');
 }
 {
   const st=$('gtStage'), K={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',a:'L',d:'R',w:'U',s:'D'}; let id=null;

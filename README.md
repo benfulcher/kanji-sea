@@ -108,10 +108,11 @@ It covers the kanji in 光文書院 くりかえし かんじドリル 1年 上,
   The opening of さかなのおにいさん かわちゃん's おさかなしりとりずかん plays for 4 seconds at the start, at the new lap and at the finish, and the next 1.5 seconds of it with the rockets for each right bubble.
 - **Joining kanji (がったい):** she is a メンダコ in the middle of the board with part of a kanji on its back, and has to swim to the corner with the rest of it (亻 on its back, 木 in a corner: 休).
   A tap or a mouse click sends it straight to that point (marked with a ring), and holding and dragging steers it as it goes; the arrow keys work too.
-  A hungry crab peeks in from one of the four edges, then chases it in wobbly bursts, stopping to snip its claws and now and then scuttling sideways.
-  If the crab catches it (ぱくっ！) the board starts again from the middle, with the crab coming from a different edge.
-  A wrong corner greys out; the right one joins the two parts into the whole kanji, with its picture and reading spoken.
-  There are eight boards, the crab a little faster on each, and the score is how many she got with no wrong corner.
+  A hungry crab hides under one of the corners (never one close to her): the corner rattles, and it leaps out in a somersault and lands with a thud, then chases in wobbly bursts, stopping to snip its claws and now and then scuttling sideways.
+  If the crab catches it (ぱくっ！) the board starts again from the middle, and the crab leaps out all over again.
+  A wrong corner greys out and puts her streak (れんぞく) back to zero; the right one joins the two parts into the whole kanji, with its picture and reading spoken.
+  There are eight boards, or levels, the crab a little faster on each (`GTV` in `app.html`), and the score is how many she got with no wrong corner.
+  Her longest streak is kept as a record.
   The kanji come from the ones she has practised, leaning towards this week's and low-level ones, as in レース; ones too simple to cut in two (一, 山, 女...) are left out.
   Where each kanji is cut is in `SPLIT` in `app.html`, so new kanji need a line there to join in.
   `GT_CLASH` lists the parts that would make some other real kanji together (木 and 目: 相), so they are never offered as a wrong corner.
