@@ -129,6 +129,9 @@ After adding kanji to `SECTIONS` or sentences to `SENT` in `app.html`, run `pyth
 - `dist/web/`: the standalone site, deployed to GitHub Pages by `.github/workflows/pages.yml` on every push to `main`.
 - `dist/kanji-sea.html`: the version published as a claude.ai artifact.
 
+`app.html` itself has no stroke data, so opened directly it only shows a link to the site.
+To try がったい while the games are locked, add `?play=gattai` to the site's address.
+
 Open the Pages site in Safari on the iPad and choose Share → Add to Home Screen.
 Progress is saved in the browser on that device.
 To guard against a wipe, the バックアップ button at the bottom of the home screen saves it as a small `.json` file (on the iPad: Share → Save to Files, e.g. into iCloud Drive), and もどす loads one back.

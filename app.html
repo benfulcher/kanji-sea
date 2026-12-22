@@ -823,6 +823,11 @@ body:not(.xmas) .xmas-only,body:not(.xmas) #snow{display:none}
 // Christmas: on until midnight at the start of 1 January 2027, Sydney time (13:00 UTC on 31 December).
 const XMAS_END=Date.UTC(2026,11,31,13), xmas=()=>Date.now()<XMAS_END;
 const STROKES = /*__STROKES__*/null;
+// This source file has no stroke data until build.py puts it in, so opened directly it only says where the app is.
+if(!STROKES){
+  document.getElementById('app').innerHTML='<p style="margin:0;padding:15vh 24px;text-align:center;font-size:22px;line-height:1.7">This is the source file, so the app can\'t run from here.<br><a style="color:#ffd36e" href="https://benfulcher.github.io/kanji-sea/">Open Kanji Sea</a></p>';
+  throw new Error('app.html needs building: run python3 build.py and open dist/web/index.html');
+}
 
 // Book order (光文書院 くりかえし かんじドリル 1年 上). Lesson numbers are the drill's own.
 // Each set has a fossil (one of FOSSILS) to dig up with a perfect test; sets added later can take the unused ones.
@@ -4249,5 +4254,7 @@ $('sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 for(const ev of ['pointerdown','touchend','click'])document.addEventListener(ev,()=>SFX.unlock(),{capture:true});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.classList.contains('critter')&&!b.closest('.pad')&&b.id!=='soundBtn')SFX.pop()},true);
 $('ctaRay').innerHTML=art('ray'); $('ctaYomi').innerHTML=art('dumbo'); $('ctaBun').innerHTML=art('kturtle'); $('ctaOcto').innerHTML=art('octopus'); $('ctaTaka').innerHTML=takaSVG(); $('ctaFlag').innerHTML=FLAG; $('ctaGattai').innerHTML=art('dumbo').replace('</svg>',`<rect x="24" y="-2" width="52" height="40" rx="9" fill="#fbf6ea" stroke="#e2b048" stroke-width="4"/><g transform="translate(33 0) scale(.33)" fill="none" stroke="#2b1846" stroke-width="11" stroke-linecap="round">${STROKES['木'].map(d=>`<path d="${d}"/>`).join('')}</g></svg>`); $('qRay').innerHTML=raySVG('#9cc0cf');
-applyXmas(); renderWeeds(); renderHome(); setTimeout(welcome,900);
+applyXmas(); renderWeeds(); renderHome();
+// For grown-ups: ?play=gattai on the address goes straight into がったい, even while the games are locked.
+if(new URLSearchParams(location.search).get('play')==='gattai')startGattai(); else setTimeout(welcome,900);
 </script>
