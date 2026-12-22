@@ -4058,7 +4058,7 @@ function gtNext(){
   gtDots();
   gtReset(); gtPlace(); if(c.i)gtMsg(`レベル ${c.i+1}！ カニが はやく なったよ`);
 }
-// The run of boards got right with no wrong corner. A wrong corner puts it back to zero.
+// The run of boards got right with no wrong corner and without being caught. Either one puts it back to zero.
 function gtStreak(how){const e=$('gtStreak'); e.lastElementChild.textContent=GT.streak; e.className='gtstreak'; void e.offsetWidth; if(how)e.classList.add(how)}
 // Back to the middle, with the crab hidden under a corner that is chosen when it starts to rattle.
 function gtReset(){
@@ -4161,10 +4161,11 @@ function gtStep(dt){
   }
   if((k.safe-=dt)<=0&&Math.hypot(k.x-px,k.y-py)<GTV.eat*u)gtCaught();
 }
-// Caught: the board starts again from the middle (the same corners, with any wrong ones still greyed out).
+// Caught: this counts as wrong, like a wrong corner (no point for this board, and the streak goes back to zero), and
+// the board starts again from the middle (the same corners, with any wrong ones still greyed out).
 function gtCaught(){
-  const c=GT; c.mode='eaten'; c.caught++; c.aim=null; $('gtMe').classList.add('eaten'); $('gtCrab').classList.remove('run'); $('gtCrab').classList.add('chomp');
-  SFX.chomp(); gtMsg('ぱくっ！ つかまっちゃった。もういちど！'); setTimeout(()=>{if(GT===c&&c.mode==='eaten')gtReset()},1500);
+  const c=GT; c.mode='eaten'; c.caught++; c.miss=true; c.aim=null; $('gtMe').classList.add('eaten'); $('gtCrab').classList.remove('run'); $('gtCrab').classList.add('chomp');
+  SFX.chomp(); gtMsg(c.streak?'ぱくっ！ れんぞくが 0に もどっちゃった':'ぱくっ！ つかまっちゃった。もういちど！',2200); c.streak=0; gtStreak('lost'); setTimeout(()=>{if(GT===c&&c.mode==='eaten')gtReset()},1500);
 }
 function gtJoin(i){
   const c=GT, {k,back,rest}=c.r, r=pick(INFO[k].r.filter(r=>r[0]!=='*')); c.mode='win'; c.aim=null;
